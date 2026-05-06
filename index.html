@@ -1,0 +1,1797 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MTS 서비스 기획 프로토타입</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg: #0a0e14; --bg2: #0f1520; --bg3: #151d2e;
+  --panel: #1a2440; --border: #2a3a5c; --border2: #3a5080;
+  --text: #e8eef8; --text2: #8a9bba; --text3: #4a5a7a;
+  --accent: #4d9fff; --accent2: #2d7fe0;
+  --green: #2ecc71; --green2: #27ae60;
+  --amber: #f39c12; --red: #e74c3c;
+  --purple: #9b59b6; --teal: #1abc9c;
+  --s-color: #ffd700; --a-color: #4d9fff;
+  --font: 'Segoe UI', 'Noto Sans KR', sans-serif;
+  --mono: 'Consolas', monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font); background: var(--bg); color: var(--text); font-size: 13px; line-height: 1.5; min-height: 100vh; display: flex; flex-direction: column; }
+
+/* ── TOP NAV ── */
+.top-nav { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 0 20px; height: 52px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.logo { font-family: var(--mono); font-size: 14px; font-weight: 600; color: var(--accent); letter-spacing: .05em; }
+.top-badges { display: flex; gap: 8px; align-items: center; }
+.badge { font-family: var(--mono); font-size: 10px; padding: 3px 8px; border-radius: 3px; border: 1px solid var(--border2); color: var(--text2); }
+.live { color: var(--green); border-color: var(--green); }
+.live::before { content: '●'; margin-right: 4px; animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+/* ── MAIN LAYOUT ── */
+.main { display: flex; flex: 1; overflow: hidden; height: calc(100vh - 52px); }
+
+/* ── SIDEBAR ── */
+.sidebar { width: 220px; background: var(--bg2); border-right: 1px solid var(--border); overflow-y: auto; flex-shrink: 0; padding: 12px 0; }
+.sidebar-section { padding: 6px 14px 2px; font-family: var(--mono); font-size: 10px; color: var(--text3); letter-spacing: .1em; text-transform: uppercase; margin-top: 8px; }
+.sidebar-section:first-child { margin-top: 0; }
+.svc-btn { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 14px; background: none; border: none; color: var(--text2); font-family: var(--font); font-size: 12px; cursor: pointer; transition: all .15s; text-align: left; border-left: 2px solid transparent; }
+.svc-btn:hover { background: var(--panel); color: var(--text); }
+.svc-btn.active { background: rgba(77,159,255,.1); color: var(--accent); border-left-color: var(--accent); }
+.svc-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+/* ── CONTENT AREA ── */
+.content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.content-header { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 0 24px; height: 48px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.content-title { font-size: 14px; font-weight: 500; }
+.tab-row { display: flex; gap: 4px; }
+.tab-btn { padding: 5px 12px; font-size: 11px; font-family: var(--mono); border: 1px solid var(--border); border-radius: 4px; background: none; color: var(--text2); cursor: pointer; transition: all .15s; }
+.tab-btn:hover { border-color: var(--border2); color: var(--text); }
+.tab-btn.active { background: var(--accent2); border-color: var(--accent); color: #fff; }
+
+/* ── PHONE FRAME ── */
+.phone-area { flex: 1; overflow-y: auto; display: flex; justify-content: center; align-items: flex-start; padding: 24px; background: var(--bg3); }
+.phone-area.intro-mode { padding: 0; align-items: stretch; background: var(--bg); }
+
+/* ── INTRO PAGE ── */
+.intro-wrap { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+.intro-hero { padding: 56px 64px 48px; border-bottom: 1px solid var(--border); }
+.intro-hero-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 40px; }
+.intro-project-label { font-family: var(--mono); font-size: 11px; color: var(--text3); letter-spacing: .12em; text-transform: uppercase; margin-bottom: 12px; }
+.intro-h1 { font-size: 36px; font-weight: 700; color: var(--text); line-height: 1.2; margin-bottom: 16px; }
+.intro-h1 span { color: var(--accent); }
+.intro-desc { font-size: 14px; color: var(--text2); line-height: 1.8; max-width: 560px; }
+.intro-meta-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; }
+.intro-meta-card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 16px 20px; }
+.intro-meta-val { font-size: 28px; font-weight: 700; color: var(--accent); font-family: var(--mono); line-height: 1; margin-bottom: 6px; }
+.intro-meta-lbl { font-size: 11px; color: var(--text3); line-height: 1.4; }
+.intro-body { padding: 40px 64px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+.intro-section-title { font-family: var(--mono); font-size: 10px; color: var(--text3); letter-spacing: .12em; text-transform: uppercase; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.intro-svc-grid { display: flex; flex-direction: column; gap: 6px; }
+.intro-svc-row { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 6px; border: 1px solid var(--border); background: var(--panel); cursor: pointer; transition: all .15s; }
+.intro-svc-row:hover { border-color: var(--border2); background: var(--bg3); }
+.intro-svc-row.core-svc { border-left: 3px solid var(--accent); }
+.intro-svc-row.addon-svc { border-left: 3px solid var(--text3); }
+.intro-svc-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.intro-svc-name { font-size: 12px; color: var(--text); font-weight: 500; flex: 1; }
+.intro-svc-screens { font-family: var(--mono); font-size: 10px; color: var(--text3); }
+.intro-svc-arrow { font-size: 11px; color: var(--text3); }
+.intro-algo-block { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 20px; }
+.intro-algo-step { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.intro-algo-step:last-child { border-bottom: none; padding-bottom: 0; }
+.intro-algo-num { font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--accent); width: 20px; flex-shrink: 0; padding-top: 1px; }
+.intro-algo-title { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+.intro-algo-desc { font-size: 11px; color: var(--text3); line-height: 1.5; }
+.intro-grade-row { display: flex; gap: 8px; margin-bottom: 12px; }
+.intro-grade-badge { padding: 6px 14px; border-radius: 6px; font-family: var(--mono); font-size: 12px; font-weight: 700; }
+.intro-tech-list { display: flex; flex-direction: column; gap: 8px; }
+.intro-tech-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: var(--bg3); border-radius: 6px; border: 1px solid var(--border); }
+.intro-tech-key { font-size: 11px; color: var(--text2); }
+.intro-tech-val { font-family: var(--mono); font-size: 11px; color: var(--accent); }
+.intro-footer { padding: 24px 64px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: var(--bg2); }
+.intro-footer-note { font-size: 11px; color: var(--text3); line-height: 1.6; }
+.intro-start-btn { padding: 10px 24px; background: var(--accent2); border: 1px solid var(--accent); border-radius: 6px; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; font-family: var(--font); transition: all .15s; }
+.intro-start-btn:hover { background: var(--accent); }
+.phone-frame { width: 375px; background: #fff; border-radius: 36px; border: 8px solid #1a1a2e; overflow: hidden; min-height: 680px; position: relative; flex-shrink: 0; }
+.phone-status { height: 40px; background: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; font-size: 11px; color: #333; border-bottom: 0.5px solid #e8e8e8; }
+.phone-body { background: #f8f9fa; min-height: 640px; }
+
+/* ── PHONE INNER UI ── */
+.p-header { background: #fff; border-bottom: 0.5px solid #e5e7eb; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; }
+.p-title { font-size: 17px; font-weight: 600; color: #111; }
+.p-sub { font-size: 11px; color: #999; }
+.p-section { font-size: 11px; font-weight: 600; color: #888; letter-spacing: .06em; text-transform: uppercase; padding: 14px 16px 6px; }
+.p-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-bottom: 0.5px solid #f0f0f0; }
+.p-row-k { font-size: 13px; color: #666; }
+.p-row-v { font-size: 13px; font-weight: 500; color: #111; }
+.p-card { margin: 8px 16px; background: #fff; border-radius: 12px; border: 0.5px solid #e5e7eb; padding: 14px; }
+.p-btn-primary { display: block; width: calc(100% - 32px); margin: 10px 16px; padding: 13px; background: #1a73e8; color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: 500; cursor: pointer; text-align: center; }
+.p-btn-danger { background: #dc2626; }
+.p-btn-success { background: #16a34a; }
+.tag-s { background: #FFF9C4; color: #633806; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 8px; border: 1px solid #FAC775; }
+.tag-a { background: #E3F2FD; color: #0C447C; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 8px; border: 1px solid #85B7EB; }
+.stat2 { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; padding: 0 16px; margin-bottom: 8px; }
+.stat-c { background: #f3f4f6; border-radius: 8px; padding: 10px 12px; }
+.stat-v { font-size: 20px; font-weight: 600; color: #111; }
+.stat-l { font-size: 10px; color: #888; margin-top: 2px; }
+.stat-s { font-size: 11px; margin-top: 3px; }
+.grn { color: #16a34a; } .red { color: #dc2626; } .blu { color: #1a73e8; } .amb { color: #854F0B; } .gry { color: #888; }
+.bar-track { height: 5px; background: #e5e7eb; border-radius: 3px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 3px; transition: width .4s; }
+.toggle { width: 38px; height: 22px; border-radius: 11px; position: relative; cursor: pointer; transition: background .2s; }
+.toggle-on { background: #16a34a; }
+.toggle-off { background: #d1d5db; }
+.toggle-knob { width: 18px; height: 18px; border-radius: 50%; background: #fff; position: absolute; top: 2px; transition: left .2s; }
+.signal-card { margin: 8px 16px 0; border-radius: 12px; overflow: hidden; }
+.signal-hdr { padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; }
+.signal-body { padding: 10px 14px; background: #fff; }
+.notif-item { display: flex; gap: 10px; padding: 10px 16px; border-bottom: 0.5px solid #f0f0f0; }
+.notif-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
+.expert-card { margin: 8px 16px 0; background: #fff; border: 0.5px solid #e5e7eb; border-radius: 12px; padding: 12px; }
+.ec-top { display: flex; align-items: center; gap: 10px; }
+.av { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; flex-shrink: 0; }
+.av-s { background: #FFF9C4; color: #633806; border: 1.5px solid #FAC775; }
+.av-a { background: #E3F2FD; color: #0C447C; border: 1.5px solid #85B7EB; }
+.ec-metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; margin-top: 10px; }
+.ec-m { background: #f3f4f6; border-radius: 6px; padding: 6px 8px; text-align: center; }
+.ec-mv { font-size: 12px; font-weight: 600; }
+.ec-ml { font-size: 10px; color: #888; margin-top: 1px; }
+.heat-cell { border-radius: 8px; padding: 8px; cursor: pointer; transition: opacity .15s; }
+.heat-cell:hover { opacity: .8; }
+.step-dot { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; border: 1.5px solid #e5e7eb; color: #888; cursor: pointer; transition: all .2s; }
+.step-active { background: #fef2f2; border-color: #dc2626; color: #dc2626; }
+.step-done { background: #f0fdf4; border-color: #16a34a; color: #16a34a; }
+.step-line { flex: 1; height: 1.5px; background: #e5e7eb; }
+.step-line-done { background: #16a34a; }
+.qty-btn { width: 36px; height: 36px; border-radius: 8px; border: 0.5px solid #e5e7eb; background: #f3f4f6; font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.agree-row { display: flex; align-items: flex-start; gap: 8px; padding: 8px 0; border-top: 0.5px solid #f0f0f0; }
+.agree-chk { width: 18px; height: 18px; border-radius: 4px; border: 1.5px solid #d1d5db; flex-shrink: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all .15s; }
+.agree-chk-on { background: #16a34a; border-color: #16a34a; color: #fff; font-size: 11px; }
+.leaderboard-row { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 0.5px solid #f0f0f0; cursor: pointer; }
+.rank-badge { width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+.mission-card { margin: 0 16px 8px; border-radius: 12px; border: 0.5px solid #e5e7eb; padding: 12px; background: #fff; }
+.cmp-row { display: flex; align-items: center; gap: 8px; margin: 4px 16px; }
+.cmp-lbl { font-size: 11px; color: #888; width: 64px; flex-shrink: 0; }
+.plan-card { background: #fff; border: 0.5px solid #e5e7eb; border-radius: 12px; padding: 16px; margin: 8px 16px 0; }
+.plan-card-featured { border: 2px solid #1a73e8; background: #fafcff; }
+.phase-band { display: flex; align-items: center; gap: 0; height: 32px; margin: 0 16px; border-radius: 8px; overflow: hidden; }
+.phase-seg { display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; height: 100%; }
+</style>
+</head>
+<body>
+
+<!-- TOP NAV -->
+<div class="top-nav">
+  <div class="logo">▸ MTS 서비스 기획 프로토타입</div>
+  <div class="top-badges">
+    <span class="badge live">T+1 기준</span>
+    <span class="badge">14개 서비스 · 60개 화면</span>
+    <span class="badge">v1.0</span>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <button class="svc-btn" onclick="loadIntro(this)" id="introBtn" style="border-left:2px solid var(--accent);color:var(--accent);font-weight:600;padding:10px 14px;margin-bottom:4px"><span style="font-size:13px;margin-right:2px">◈</span> 서비스 소개</button>
+  <div class="sidebar-section">핵심 서비스</div>
+  <button class="svc-btn" onclick="loadSvc(0,this)"><span class="svc-dot" style="background:#ffd700"></span>고수 따라하기</button>
+  <button class="svc-btn" onclick="loadSvc(1,this)"><span class="svc-dot" style="background:#4d9fff"></span>투자 리포트 카드</button>
+  <button class="svc-btn" onclick="loadSvc(2,this)"><span class="svc-dot" style="background:#2ecc71"></span>시장 국면 알림</button>
+  <button class="svc-btn" onclick="loadSvc(3,this)"><span class="svc-dot" style="background:#9b59b6"></span>고수 랭킹 리더보드</button>
+  <button class="svc-btn" onclick="loadSvc(4,this)"><span class="svc-dot" style="background:#1abc9c"></span>고수 vs 나 비교</button>
+  <button class="svc-btn" onclick="loadSvc(5,this)"><span class="svc-dot" style="background:#e74c3c"></span>구독 멤버십</button>
+  <div class="sidebar-section">부가 서비스</div>
+  <button class="svc-btn" onclick="loadSvc(6,this)"><span class="svc-dot" style="background:#f39c12"></span>투자 DNA 진단</button>
+  <button class="svc-btn" onclick="loadSvc(7,this)"><span class="svc-dot" style="background:#4d9fff"></span>고수 매수 히트맵</button>
+  <button class="svc-btn" onclick="loadSvc(8,this)"><span class="svc-dot" style="background:#e74c3c"></span>손절 습관 코치</button>
+  <button class="svc-btn" onclick="loadSvc(9,this)"><span class="svc-dot" style="background:#9b59b6"></span>하락장 방어 전략</button>
+  <button class="svc-btn" onclick="loadSvc(10,this)"><span class="svc-dot" style="background:#2ecc71"></span>등급 성장 챌린지</button>
+  <button class="svc-btn" onclick="loadSvc(11,this)"><span class="svc-dot" style="background:#1abc9c"></span>추종 성과 검증</button>
+  <button class="svc-btn" onclick="loadSvc(12,this)"><span class="svc-dot" style="background:#f39c12"></span>섹터 순환 신호</button>
+  <button class="svc-btn" onclick="loadSvc(13,this)"><span class="svc-dot" style="background:#ffd700"></span>원터치 주문 흐름</button>
+</div>
+
+<!-- CONTENT -->
+<div class="content">
+  <div class="content-header">
+    <div class="content-title" id="svcTitle">서비스 소개</div>
+    <div class="tab-row" id="tabRow"></div>
+  </div>
+  <div class="phone-area" id="phoneArea">
+    <div class="phone-frame" id="phoneFrame">
+      <div class="phone-status">
+        <span style="font-weight:600">9:41</span>
+        <span id="phoneTitle" style="font-weight:600">고수 탐색</span>
+        <span>●●●</span>
+      </div>
+      <div class="phone-body" id="phoneBody"></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+let curSvc=0, curTab=0;
+let charts=[];
+
+function killCharts(){charts.forEach(c=>{try{c.destroy()}catch(e){}});charts=[];}
+
+/* ═══════════════════════════════════════════════
+   SERVICE DEFINITIONS
+═══════════════════════════════════════════════ */
+const SERVICES=[
+/* 0 고수 따라하기 */
+{title:'고수 따라하기',tabs:['고수 탐색','오늘 신호','추종 성과','알림','설정'],
+renders:[renderFollowSearch,renderFollowSignal,renderFollowPerf,renderFollowNotif,renderFollowSetting]},
+/* 1 투자 리포트 */
+{title:'투자 리포트 카드',tabs:['리포트 홈','점수 상세','강점·약점','성장 미션'],
+renders:[renderReportHome,renderReportScore,renderReportDNA,renderReportMission]},
+/* 2 시장 국면 */
+{title:'시장 국면 알림',tabs:['국면 대시보드','전환 알림','국면 전략','알림 설정'],
+renders:[renderPhaseBoard,renderPhaseAlert,renderPhaseStrategy,renderPhaseSetting]},
+/* 3 리더보드 */
+{title:'고수 랭킹 리더보드',tabs:['전체 랭킹','스타일별','이달 변화','내 순위'],
+renders:[renderLeaderAll,renderLeaderStyle,renderLeaderChange,renderLeaderMe]},
+/* 4 고수 vs 나 */
+{title:'고수 vs 나 비교',tabs:['지표 비교','수익률 추이','강점 격차','개선 포인트'],
+renders:[renderCmpMetric,renderCmpChart,renderCmpGap,renderCmpImprove]},
+/* 5 구독 멤버십 */
+{title:'구독 멤버십',tabs:['플랜 선택','기능 비교','결제','내 구독'],
+renders:[renderMemberPlan,renderMemberCompare,renderMemberPay,renderMemberMy]},
+/* 6 DNA 진단 */
+{title:'투자 DNA 진단',tabs:['진단 시작','스타일 분석','섹터 적성','진단서'],
+renders:[renderDNAStart,renderDNAStyle,renderDNASector,renderDNAResult]},
+/* 7 히트맵 */
+{title:'고수 매수 히트맵',tabs:['히트맵','종목 상세','섹터 분석','알림 설정'],
+renders:[renderHeatMap,renderHeatStock,renderHeatSector,renderHeatSetting]},
+/* 8 손절 코치 */
+{title:'손절 습관 코치',tabs:['내 손절 현황','고수 비교','훈련 미션'],
+renders:[renderStopLossHome,renderStopLossCmp,renderStopLossMission]},
+/* 9 하락장 방어 */
+{title:'하락장 방어 전략',tabs:['방어 현황','고수 전략','방어 종목'],
+renders:[renderBearHome,renderBearStrategy,renderBearStock]},
+/* 10 등급 챌린지 */
+{title:'등급 성장 챌린지',tabs:['내 등급 현황','챌린지 미션','등급 이력'],
+renders:[renderGradeHome,renderGradeMission,renderGradeHistory]},
+/* 11 추종 성과 검증 */
+{title:'추종 성과 검증',tabs:['성과 요약','건별 내역','초과 수익'],
+renders:[renderPerfSummary,renderPerfList,renderPerfExcess]},
+/* 12 섹터 순환 */
+{title:'섹터 순환 신호',tabs:['순환 현황','오늘 신호','섹터 상세','백테스트','알림'],
+renders:[renderSectorBoard,renderSectorSignal,renderSectorDetail,renderSectorBacktest,renderSectorSetting]},
+/* 13 원터치 주문 흐름 */
+{title:'원터치 주문 흐름',tabs:['주문 준비','수량 설정','리스크 확인','최종 확인','주문 완료'],
+renders:[renderOrder0,renderOrder1,renderOrder2,renderOrder3,renderOrder4]},
+];
+
+/* ═══════════════════════════════════════════════
+   INTRO PAGE
+═══════════════════════════════════════════════ */
+function loadIntro(btn){
+  killCharts();
+  document.querySelectorAll('.svc-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('svcTitle').textContent='서비스 소개';
+  document.getElementById('tabRow').innerHTML='';
+  const pa=document.getElementById('phoneArea');
+  pa.classList.add('intro-mode');
+  pa.innerHTML=renderIntroHTML();
+}
+
+function exitIntro(){
+  const pa=document.getElementById('phoneArea');
+  pa.classList.remove('intro-mode');
+  pa.innerHTML=`<div class="phone-frame" id="phoneFrame">
+    <div class="phone-status"><span style="font-weight:600">9:41</span><span id="phoneTitle" style="font-weight:600">고수 탐색</span><span>●●●</span></div>
+    <div class="phone-body" id="phoneBody"></div>
+  </div>`;
+  const firstSvcBtn=document.querySelectorAll('.svc-btn')[1];
+  loadSvc(0,firstSvcBtn);
+}
+
+function renderIntroHTML(){
+  const core=[
+    {nm:'고수 따라하기',dot:'#ffd700',screens:5,idx:0},
+    {nm:'투자 리포트 카드',dot:'#4d9fff',screens:4,idx:1},
+    {nm:'시장 국면 알림',dot:'#2ecc71',screens:4,idx:2},
+    {nm:'고수 랭킹 리더보드',dot:'#9b59b6',screens:4,idx:3},
+    {nm:'고수 vs 나 비교',dot:'#1abc9c',screens:4,idx:4},
+    {nm:'구독 멤버십',dot:'#e74c3c',screens:4,idx:5},
+  ];
+  const addon=[
+    {nm:'투자 DNA 진단',dot:'#f39c12',screens:4,idx:6},
+    {nm:'고수 매수 히트맵',dot:'#4d9fff',screens:4,idx:7},
+    {nm:'손절 습관 코치',dot:'#e74c3c',screens:3,idx:8},
+    {nm:'하락장 방어 전략',dot:'#9b59b6',screens:3,idx:9},
+    {nm:'등급 성장 챌린지',dot:'#2ecc71',screens:3,idx:10},
+    {nm:'추종 성과 검증',dot:'#1abc9c',screens:3,idx:11},
+    {nm:'섹터 순환 신호',dot:'#f39c12',screens:5,idx:12},
+    {nm:'원터치 주문 흐름',dot:'#ffd700',screens:5,idx:13},
+  ];
+  const svcRow=(s,cls)=>`
+    <div class="intro-svc-row ${cls}" onclick="exitIntroToSvc(${s.idx})">
+      <span class="intro-svc-dot" style="background:${s.dot}"></span>
+      <span class="intro-svc-name">${s.nm}</span>
+      <span class="intro-svc-screens">${s.screens}화면</span>
+      <span class="intro-svc-arrow">→</span>
+    </div>`;
+  return`
+  <div class="intro-wrap">
+    <!-- HERO -->
+    <div class="intro-hero">
+      <div class="intro-hero-top">
+        <div style="flex:1">
+          <div class="intro-project-label">증권사 MTS 서비스 기획 프로토타입</div>
+          <div class="intro-h1">고수의 거래 데이터로<br><span>투자 인사이트</span>를 만든다</div>
+          <div class="intro-desc">T+1 익일 배치 기반 고수 선별 알고리즘을 핵심 엔진으로, 일반 고객이 검증된 투자자의 패턴을 쉽게 따라하고 학습할 수 있도록 설계된 14개 MTS 서비스 기획안입니다. 핵심 서비스 6개와 부가 서비스 8개, 총 60개 화면 프로토타입을 포함합니다.</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end;margin-left:40px;flex-shrink:0">
+          <div style="display:flex;gap:6px">
+            <span style="font-family:var(--mono);font-size:10px;padding:4px 10px;border-radius:4px;border:1px solid var(--green);color:var(--green)">● T+1 배치</span>
+            <span style="font-family:var(--mono);font-size:10px;padding:4px 10px;border-radius:4px;border:1px solid var(--border2);color:var(--text2)">Hive SQL</span>
+            <span style="font-family:var(--mono);font-size:10px;padding:4px 10px;border-radius:4px;border:1px solid var(--border2);color:var(--text2)">10개 테이블</span>
+          </div>
+          <button class="intro-start-btn" onclick="exitIntro()">프로토타입 탐색 시작 →</button>
+        </div>
+      </div>
+      <div class="intro-meta-grid">
+        <div class="intro-meta-card"><div class="intro-meta-val">14</div><div class="intro-meta-lbl">서비스<br>전체</div></div>
+        <div class="intro-meta-card"><div class="intro-meta-val">60</div><div class="intro-meta-lbl">화면<br>프로토타입</div></div>
+        <div class="intro-meta-card"><div class="intro-meta-val">10</div><div class="intro-meta-lbl">Hive<br>테이블</div></div>
+        <div class="intro-meta-card"><div class="intro-meta-val" style="color:var(--green)">S/A</div><div class="intro-meta-lbl">고수 등급<br>선별 알고리즘</div></div>
+      </div>
+    </div>
+
+    <!-- BODY -->
+    <div class="intro-body">
+
+      <!-- 좌: 서비스 목록 -->
+      <div>
+        <div class="intro-section-title">핵심 서비스 · 6개</div>
+        <div class="intro-svc-grid">${core.map(s=>svcRow(s,'core-svc')).join('')}</div>
+        <div class="intro-section-title" style="margin-top:24px">부가 서비스 · 8개</div>
+        <div class="intro-svc-grid">${addon.map(s=>svcRow(s,'addon-svc')).join('')}</div>
+      </div>
+
+      <!-- 우: 알고리즘 + 데이터 -->
+      <div>
+        <div class="intro-section-title">고수 선별 알고리즘 (5단계)</div>
+        <div class="intro-algo-block">
+          ${[
+            ['01','데이터 수집','T+1 익일 배치 · tb_daily_trade_raw 수신'],
+            ['02','1차 하드 필터','거래이력 6개월↑ · 월 5회↑ · 계좌 규모 기준'],
+            ['03','다차원 점수 계산','수익성(25) + 일관성(30) + 리스크(25) + 타이밍(20) = 100점'],
+            ['04','2차 보정','생존편향 보정 · 시장국면 가중치 · 자금규모 정규화'],
+            ['05','등급 분류','S(85↑) / A(70↑) / W(60↑) / X(60↓)'],
+          ].map(([n,t,d])=>`<div class="intro-algo-step"><div class="intro-algo-num">${n}</div><div><div class="intro-algo-title">${t}</div><div class="intro-algo-desc">${d}</div></div></div>`).join('')}
+        </div>
+
+        <div class="intro-section-title" style="margin-top:24px">등급 체계</div>
+        <div class="intro-grade-row">
+          ${[['S','85점↑','#ffd700','#2c1f00'],['A','70점↑','#4d9fff','#001840'],['W','60점↑','#888','#1a1a1a'],['X','60점↓','#444','#111']].map(([g,t,bc,tc])=>`<div class="intro-grade-badge" style="background:${bc}22;color:${bc};border:1px solid ${bc}44"><span style="font-size:16px">${g}</span><br><span style="font-size:10px;font-weight:400;color:var(--text3)">${t}</span></div>`).join('')}
+        </div>
+
+        <div class="intro-section-title" style="margin-top:24px">데이터 아키텍처</div>
+        <div class="intro-tech-list">
+          ${[
+            ['배치 주기','T+1 익일 06:00'],
+            ['핵심 원천','tb_daily_trade_raw'],
+            ['파생 지표','tb_derived_metrics · 20개 지표'],
+            ['알고리즘 결과','tb_algorithm_score'],
+            ['추종 신호','tb_follow_signal'],
+            ['성과 검증','tb_follow_performance'],
+            ['저장 포맷','ORC + Snappy 압축'],
+            ['쿼리 엔진','Hive SQL · 7단계 DML'],
+          ].map(([k,v])=>`<div class="intro-tech-item"><span class="intro-tech-key">${k}</span><span class="intro-tech-val">${v}</span></div>`).join('')}
+        </div>
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="intro-footer">
+      <div class="intro-footer-note">
+        본 프로토타입은 서비스 기획 및 UX 설계 목적으로 제작되었습니다.<br>
+        실제 데이터가 아닌 시뮬레이션 데이터를 사용합니다 · 투자 일임 서비스 아님
+      </div>
+      <button class="intro-start-btn" onclick="exitIntro()">첫 번째 서비스 탐색하기 →</button>
+    </div>
+  </div>`;
+}
+
+window.exitIntroToSvc=function(idx){
+  exitIntro();
+  setTimeout(()=>{
+    const btns=document.querySelectorAll('.svc-btn');
+    loadSvc(idx, btns[idx+1]);
+  },50);
+};
+
+function loadSvc(idx,btn){
+  killCharts();
+  // intro-mode 해제 및 phone-frame 복원
+  const pa=document.getElementById('phoneArea');
+  if(pa.classList.contains('intro-mode')){
+    pa.classList.remove('intro-mode');
+    pa.innerHTML=`<div class="phone-frame" id="phoneFrame">
+      <div class="phone-status"><span style="font-weight:600">9:41</span><span id="phoneTitle" style="font-weight:600"></span><span>●●●</span></div>
+      <div class="phone-body" id="phoneBody"></div>
+    </div>`;
+  }
+  curSvc=idx; curTab=0;
+  document.querySelectorAll('.svc-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const svc=SERVICES[idx];
+  document.getElementById('svcTitle').textContent=svc.title;
+  const tr=document.getElementById('tabRow');
+  tr.innerHTML=svc.tabs.map((t,i)=>`<button class="tab-btn${i===0?' active':''}" onclick="loadTab(${i},this)">${t}</button>`).join('');
+  renderTab(0);
+}
+
+function loadTab(idx,btn){
+  killCharts();
+  curTab=idx;
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTab(idx);
+}
+
+function renderTab(idx){
+  const svc=SERVICES[curSvc];
+  document.getElementById('phoneTitle').textContent=svc.tabs[idx];
+  svc.renders[idx]();
+}
+
+/* ═══════════════ HELPER FUNCTIONS ═══════════════ */
+function ph(html){document.getElementById('phoneBody').innerHTML=html;}
+function tog(id){
+  const el=document.getElementById(id);
+  const kn=document.getElementById(id+'_k');
+  const on=el.classList.contains('toggle-on');
+  el.classList.toggle('toggle-on',!on);
+  el.classList.toggle('toggle-off',on);
+  if(kn) kn.style.left=on?'2px':'18px';
+}
+function statCard(label,val,sub,subCls='gry'){
+  return`<div class="stat-c"><div class="stat-v">${val}</div><div class="stat-l">${label}</div><div class="stat-s ${subCls}">${sub}</div></div>`;
+}
+function rowItem(k,v,cls=''){return`<div class="p-row"><span class="p-row-k">${k}</span><span class="p-row-v ${cls}">${v}</span></div>`;}
+function sectionHdr(t){return`<div class="p-section">${t}</div>`;}
+function mkChart(id,cfg){
+  setTimeout(()=>{
+    const el=document.getElementById(id);
+    if(!el) return;
+    const c=new Chart(el,cfg);
+    charts.push(c);
+  },50);
+}
+
+/* ═══════════════════════════════════════════════
+   0. 고수 따라하기
+═══════════════════════════════════════════════ */
+function renderFollowSearch(){
+  ph(`
+  ${sectionHdr('필터')}
+  <div style="display:flex;gap:6px;padding:0 16px 8px;flex-wrap:wrap">
+    <span style="font-size:11px;padding:4px 10px;border-radius:14px;border:1.5px solid #1a73e8;background:#e8f0fe;color:#1a73e8;font-weight:600;cursor:pointer">전체</span>
+    <span style="font-size:11px;padding:4px 10px;border-radius:14px;border:0.5px solid #e5e7eb;color:#666;cursor:pointer">스윙</span>
+    <span style="font-size:11px;padding:4px 10px;border-radius:14px;border:0.5px solid #e5e7eb;color:#666;cursor:pointer">역발상</span>
+    <span style="font-size:11px;padding:4px 10px;border-radius:14px;border:0.5px solid #e5e7eb;color:#666;cursor:pointer">하락장 강자</span>
+  </div>
+  <div class="expert-card" style="border:1.5px solid #16a34a">
+    <div class="ec-top"><div class="av av-s">이</div><div><div style="font-size:14px;font-weight:600;color:#111">이서연 <span class="tag-s">S</span></div><div style="font-size:11px;color:#888;margin-top:1px">역발상 · 추종 6개월</div></div><div style="margin-left:auto;text-align:right"><div style="font-size:22px;font-weight:700;color:#16a34a">92.1</div><div style="font-size:10px;color:#888">알고리즘 점수</div></div></div>
+    <div class="ec-metrics"><div class="ec-m"><div class="ec-mv grn">+62%</div><div class="ec-ml">연수익률</div></div><div class="ec-m"><div class="ec-mv">3.10</div><div class="ec-ml">샤프비율</div></div><div class="ec-m"><div class="ec-mv grn">-6.5%</div><div class="ec-ml">MDD</div></div></div>
+    <div style="display:flex;gap:6px;margin-top:10px"><div style="flex:1;padding:7px;text-align:center;border-radius:8px;border:1px solid #16a34a;background:#f0fdf4;color:#16a34a;font-size:12px;font-weight:600;cursor:pointer">추종 중 ✓</div><div style="padding:7px 12px;border-radius:8px;border:0.5px solid #e5e7eb;color:#666;font-size:12px;cursor:pointer">상세</div></div>
+  </div>
+  <div class="expert-card" style="margin-top:8px">
+    <div class="ec-top"><div class="av av-s">정</div><div><div style="font-size:14px;font-weight:600;color:#111">정도현 <span class="tag-s">S</span></div><div style="font-size:11px;color:#888;margin-top:1px">역발상 · 하락장 수익 +25%</div></div><div style="margin-left:auto;text-align:right"><div style="font-size:22px;font-weight:700;color:#16a34a">89.4</div><div style="font-size:10px;color:#888">알고리즘 점수</div></div></div>
+    <div class="ec-metrics"><div class="ec-m"><div class="ec-mv grn">+44%</div><div class="ec-ml">연수익률</div></div><div class="ec-m"><div class="ec-mv">3.40</div><div class="ec-ml">샤프비율</div></div><div class="ec-m"><div class="ec-mv grn">-5.8%</div><div class="ec-ml">MDD</div></div></div>
+    <div style="display:flex;gap:6px;margin-top:10px"><div style="flex:1;padding:7px;text-align:center;border-radius:8px;border:1px solid #1a73e8;background:#e8f0fe;color:#1a73e8;font-size:12px;font-weight:600;cursor:pointer">+ 추종 시작</div><div style="padding:7px 12px;border-radius:8px;border:0.5px solid #e5e7eb;color:#666;font-size:12px;cursor:pointer">상세</div></div>
+  </div>
+  <div class="expert-card" style="margin-top:8px">
+    <div class="ec-top"><div class="av av-a">김</div><div><div style="font-size:14px;font-weight:600;color:#111">김민준 <span class="tag-a">A</span></div><div style="font-size:11px;color:#888;margin-top:1px">스윙 · 공통 종목 추출 대상</div></div><div style="margin-left:auto;text-align:right"><div style="font-size:22px;font-weight:700;color:#1a73e8">78.2</div><div style="font-size:10px;color:#888">알고리즘 점수</div></div></div>
+    <div class="ec-metrics"><div class="ec-m"><div class="ec-mv grn">+35%</div><div class="ec-ml">연수익률</div></div><div class="ec-m"><div class="ec-mv">2.00</div><div class="ec-ml">샤프비율</div></div><div class="ec-m"><div class="ec-mv" style="color:#f59e0b">-14%</div><div class="ec-ml">MDD</div></div></div>
+    <div style="display:flex;gap:6px;margin-top:10px"><div style="flex:1;padding:7px;text-align:center;border-radius:8px;border:1px solid #1a73e8;background:#e8f0fe;color:#1a73e8;font-size:12px;font-weight:600;cursor:pointer">+ 추종 시작</div><div style="padding:7px 12px;border-radius:8px;border:0.5px solid #e5e7eb;color:#666;font-size:12px;cursor:pointer">상세</div></div>
+  </div>
+  <div style="height:16px"></div>`);
+}
+
+function renderFollowSignal(){
+  ph(`
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px 6px">
+    <div><div style="font-size:12px;color:#888">2024년 1월 16일</div><div style="font-size:15px;font-weight:600;color:#111;margin-top:2px">추종 신호 <span style="color:#1a73e8">3건</span></div></div>
+    <span style="font-size:10px;padding:4px 8px;background:#fef9e7;color:#854F0B;border-radius:6px;font-weight:600;border:1px solid #FAC775">시가 매수 대기</span>
+  </div>
+  <div class="signal-card" style="border:1.5px solid #16a34a">
+    <div class="signal-hdr" style="background:#f0fdf4"><div><div style="font-size:15px;font-weight:600;color:#111">삼성전자</div><div style="font-size:11px;color:#888">이서연(S) 단독추종</div></div><span style="font-size:10px;font-weight:600;padding:3px 8px;border-radius:8px;background:#dcfce7;color:#16a34a;border:1px solid #16a34a">매수 신호</span></div>
+    <div class="signal-body">
+      ${rowItem('추천 진입가','73,800원')}${rowItem('손절 기준가','68,000원 (-8.0%)','red')}${rowItem('목표가','87,800원 (+19.0%)','grn')}${rowItem('추천 비중','포트폴리오 15%')}${rowItem('고수 체결가','73,500원 (어제)','')}
+      <div style="margin-top:10px;padding:11px;background:#dc2626;color:#fff;border-radius:10px;text-align:center;font-size:13px;font-weight:600;cursor:pointer">원터치 매수 주문 →</div>
+    </div>
+  </div>
+  <div class="signal-card" style="border:1.5px solid #16a34a;margin-top:8px">
+    <div class="signal-hdr" style="background:#f0fdf4"><div><div style="font-size:15px;font-weight:600;color:#111">SK하이닉스</div><div style="font-size:11px;color:#888">A등급 공통 2명</div></div><span style="font-size:10px;font-weight:600;padding:3px 8px;border-radius:8px;background:#dcfce7;color:#16a34a;border:1px solid #16a34a">매수 신호</span></div>
+    <div class="signal-body">
+      ${rowItem('추천 진입가','139,200원')}${rowItem('손절 기준가','126,000원 (-9.5%)','red')}${rowItem('목표가','172,000원 (+23.6%)','grn')}
+      <div style="margin-top:10px;padding:11px;background:#dc2626;color:#fff;border-radius:10px;text-align:center;font-size:13px;font-weight:600;cursor:pointer">원터치 매수 주문 →</div>
+    </div>
+  </div>
+  <div style="height:16px"></div>`);
+}
+
+function renderFollowPerf(){
+  ph(`
+  ${sectionHdr('내 추종 현황')}
+  <div class="stat2">${statCard('추종 누적 수익률','+18.4%','시장 대비 +11.2%','grn')}${statCard('총 추종 건수','23건','성공률 74%','grn')}${statCard('평균 추종 수익','+2.8%','건당 수익','grn')}${statCard('추종 고수','1명','최대 3명 가능','gry')}</div>
+  ${sectionHdr('나 vs 고수 비교')}
+  <div class="cmp-row"><div class="cmp-lbl">연수익률</div><div style="flex:1"><div style="display:flex;justify-content:space-between;font-size:10px;color:#888;margin-bottom:2px"><span>나 +18%</span><span>고수 +62%</span></div><div class="bar-track"><div class="bar-fill" style="width:29%;background:#1a73e8"></div></div><div class="bar-track" style="margin-top:2px"><div class="bar-fill" style="width:100%;background:#f59e0b"></div></div></div></div>
+  <div class="cmp-row" style="margin-top:8px"><div class="cmp-lbl">손익비</div><div style="flex:1"><div style="display:flex;justify-content:space-between;font-size:10px;color:#888;margin-bottom:2px"><span>나 1.8</span><span>고수 4.2</span></div><div class="bar-track"><div class="bar-fill" style="width:43%;background:#1a73e8"></div></div><div class="bar-track" style="margin-top:2px"><div class="bar-fill" style="width:100%;background:#f59e0b"></div></div></div></div>
+  <div class="cmp-row" style="margin-top:8px"><div class="cmp-lbl">손절실행률</div><div style="flex:1"><div style="display:flex;justify-content:space-between;font-size:10px;color:#888;margin-bottom:2px"><span>나 52%</span><span>고수 92%</span></div><div class="bar-track"><div class="bar-fill" style="width:52%;background:#1a73e8"></div></div><div class="bar-track" style="margin-top:2px"><div class="bar-fill" style="width:92%;background:#f59e0b"></div></div></div></div>
+  ${sectionHdr('최근 추종 내역')}
+  <div style="padding:0 16px">
+    <div class="p-row"><div><div style="font-size:13px;font-weight:500;color:#111">삼성전자</div><div style="font-size:11px;color:#888">이서연 · 1/8 매수</div></div><div style="text-align:right"><div style="font-size:14px;font-weight:600" class="grn">+7.3%</div><div style="font-size:10px;color:#888">초과 +6.1%</div></div></div>
+    <div class="p-row"><div><div style="font-size:13px;font-weight:500;color:#111">LG에너지솔루션</div><div style="font-size:11px;color:#888">이서연 · 1/3 매수</div></div><div style="text-align:right"><div style="font-size:14px;font-weight:600" class="grn">+5.8%</div><div style="font-size:10px;color:#888">초과 +5.0%</div></div></div>
+    <div class="p-row" style="border-bottom:none"><div><div style="font-size:13px;font-weight:500;color:#111">셀트리온</div><div style="font-size:11px;color:#888">이서연 · 12/28 매수</div></div><div style="text-align:right"><div style="font-size:14px;font-weight:600" class="red">-2.1%</div><div style="font-size:10px;color:#888">초과 -0.6%</div></div></div>
+  </div>
+  <div style="height:16px"></div>`);
+}
+
+function renderFollowNotif(){
+  ph(`
+  <div class="notif-item" style="background:#eff6ff">
+    <div class="notif-dot" style="background:#dc2626"></div>
+    <div><div style="font-size:13px;font-weight:500;color:#111">삼성전자 매수 신호 도착</div><div style="font-size:11px;color:#666">이서연(S) · 추천가 73,800원 · 목표 +19%</div><div style="font-size:10px;color:#999;margin-top:2px">방금 전</div></div>
+  </div>
+  <div class="notif-item" style="background:#eff6ff">
+    <div class="notif-dot" style="background:#dc2626"></div>
+    <div><div style="font-size:13px;font-weight:500;color:#111">SK하이닉스 매수 신호 도착</div><div style="font-size:11px;color:#666">A등급 2명 공통 종목 · 추천가 139,200원</div><div style="font-size:10px;color:#999;margin-top:2px">방금 전</div></div>
+  </div>
+  <div class="notif-item">
+    <div class="notif-dot" style="background:#16a34a"></div>
+    <div><div style="font-size:13px;font-weight:500;color:#111">LG에너지솔루션 목표가 달성</div><div style="font-size:11px;color:#666">추종 수익률 +5.8% · 초과 +5.0%</div><div style="font-size:10px;color:#999;margin-top:2px">어제 오후 3:22</div></div>
+  </div>
+  <div class="notif-item">
+    <div class="notif-dot" style="background:#f59e0b"></div>
+    <div><div style="font-size:13px;font-weight:500;color:#111">이상 감지 — 시장 국면 전환</div><div style="font-size:11px;color:#666">KOSPI 20일MA -3.1% → 하락장 진입</div><div style="font-size:10px;color:#999;margin-top:2px">어제 오전 8:05</div></div>
+  </div>
+  <div class="notif-item">
+    <div class="notif-dot" style="background:#1a73e8"></div>
+    <div><div style="font-size:13px;font-weight:500;color:#111">손절 기준가 근접 경고</div><div style="font-size:11px;color:#666">셀트리온 -4.2% · 기준 -5.0% 까지 0.8%</div><div style="font-size:10px;color:#999;margin-top:2px">3일 전 오후 2:14</div></div>
+  </div>
+  <div class="notif-item" style="border-bottom:none">
+    <div class="notif-dot" style="background:#16a34a"></div>
+    <div><div style="font-size:13px;font-weight:500;color:#111">이서연 등급 유지 S → S</div><div style="font-size:11px;color:#666">1월 알고리즘 점수 92.1 (+0.3)</div><div style="font-size:10px;color:#999;margin-top:2px">4일 전</div></div>
+  </div>`);
+}
+
+function renderFollowSetting(){
+  ph(`
+  ${sectionHdr('내 추종 고수')}
+  <div style="margin:0 16px 8px;background:#f3f4f6;border-radius:10px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between">
+    <div style="display:flex;align-items:center;gap:8px"><div class="av av-s" style="width:32px;height:32px;font-size:12px">이</div><div><div style="font-size:13px;font-weight:500;color:#111">이서연 <span class="tag-s">S</span></div><div style="font-size:10px;color:#888">추종 중 · 6개월</div></div></div>
+    <div style="font-size:11px;color:#dc2626;cursor:pointer;border:0.5px solid #fca5a5;padding:3px 8px;border-radius:6px">해제</div>
+  </div>
+  <div style="font-size:11px;color:#888;text-align:center;padding:4px 0 8px">추종 슬롯 1/3 (플러스 요금제)</div>
+  ${sectionHdr('자동 주문 설정')}
+  <div class="p-row"><div><div style="font-size:13px;color:#111">원터치 매수 확인</div><div style="font-size:11px;color:#888">주문 전 최종 확인</div></div><div id="t0" class="toggle toggle-on" onclick="tog('t0')"><div id="t0_k" class="toggle-knob" style="left:18px"></div></div></div>
+  <div class="p-row"><div><div style="font-size:13px;color:#111">자동 손절 실행</div><div style="font-size:11px;color:#888">손절 기준가 도달 시</div></div><div id="t1" class="toggle toggle-off" onclick="tog('t1')"><div id="t1_k" class="toggle-knob" style="left:2px"></div></div></div>
+  <div class="p-row" style="border-bottom:none"><div><div style="font-size:13px;color:#111">최대 투자 비중</div><div style="font-size:11px;color:#888">신호당 최대</div></div><div style="font-size:13px;font-weight:600;color:#1a73e8">20%</div></div>
+  ${sectionHdr('알림 설정')}
+  <div class="p-row"><div><div style="font-size:13px;color:#111">신호 도착 알림</div><div style="font-size:11px;color:#888">매일 오전 6:30</div></div><div id="t2" class="toggle toggle-on" onclick="tog('t2')"><div id="t2_k" class="toggle-knob" style="left:18px"></div></div></div>
+  <div class="p-row"><div><div style="font-size:13px;color:#111">손절 근접 알림</div><div style="font-size:11px;color:#888">기준가 1% 이내</div></div><div id="t3" class="toggle toggle-on" onclick="tog('t3')"><div id="t3_k" class="toggle-knob" style="left:18px"></div></div></div>
+  <div class="p-row" style="border-bottom:none"><div><div style="font-size:13px;color:#111">등급 변동 알림</div><div style="font-size:11px;color:#888">월별 재산출 시</div></div><div id="t4" class="toggle toggle-off" onclick="tog('t4')"><div id="t4_k" class="toggle-knob" style="left:2px"></div></div></div>
+  <div style="height:16px"></div>`);
+}
+
+/* ═══════════════════════════════════════════════
+   1. 투자 리포트
+═══════════════════════════════════════════════ */
+function renderReportHome(){
+  ph(`
+  <div class="p-card" style="border:1.5px solid #1a73e8;margin-top:12px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <div><div style="font-size:11px;color:#888">2024년 1월 · 월간 리포트</div><div style="font-size:16px;font-weight:600;color:#111;margin-top:2px">홍길동님의 성적표</div></div>
+      <div style="width:52px;height:52px;border-radius:50%;border:2.5px solid #16a34a;display:flex;flex-direction:column;align-items:center;justify-content:center"><div style="font-size:22px;font-weight:700;color:#16a34a;line-height:1">A</div><div style="font-size:9px;color:#888">등급</div></div>
+    </div>
+    <div class="stat2" style="padding:0;margin-bottom:10px">${statCard('알고리즘 점수','78.2','전월 대비 +2.4점','grn')}${statCard('연환산 수익률','+18.4%','시장 대비 +11.2%','grn')}</div>
+    <div style="padding:10px 12px;background:#fffbeb;border-radius:8px;border:1px solid #fcd34d"><div style="font-size:12px;font-weight:600;color:#854F0B;margin-bottom:3px">이달의 핵심 피드백</div><div style="font-size:11px;color:#854F0B;line-height:1.5">손절 실행률(52%)이 S등급(92%)보다 낮습니다. 개선이 승격의 핵심입니다.</div></div>
+  </div>
+  ${sectionHdr('4개 축 점수')}
+  <div style="padding:0 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:8px">
+    <div style="background:#f3f4f6;border-radius:10px;padding:10px"><div style="display:flex;justify-content:space-between;margin-bottom:5px"><span style="font-size:11px;color:#888">수익성</span><span style="font-size:11px;font-weight:600;color:#16a34a">16.2/25</span></div><div class="bar-track"><div class="bar-fill" style="width:65%;background:#16a34a"></div></div></div>
+    <div style="background:#f3f4f6;border-radius:10px;padding:10px"><div style="display:flex;justify-content:space-between;margin-bottom:5px"><span style="font-size:11px;color:#888">일관성</span><span style="font-size:11px;font-weight:600;color:#16a34a">22.1/30</span></div><div class="bar-track"><div class="bar-fill" style="width:74%;background:#16a34a"></div></div></div>
+    <div style="background:#f3f4f6;border-radius:10px;padding:10px"><div style="display:flex;justify-content:space-between;margin-bottom:5px"><span style="font-size:11px;color:#888">리스크</span><span style="font-size:11px;font-weight:600;color:#f59e0b">13.8/25</span></div><div class="bar-track"><div class="bar-fill" style="width:55%;background:#f59e0b"></div></div></div>
+    <div style="background:#f3f4f6;border-radius:10px;padding:10px"><div style="display:flex;justify-content:space-between;margin-bottom:5px"><span style="font-size:11px;color:#888">타이밍</span><span style="font-size:11px;font-weight:600;color:#1a73e8">16.1/20</span></div><div class="bar-track"><div class="bar-fill" style="width:80%;background:#1a73e8"></div></div></div>
+  </div>
+  ${sectionHdr('등급 추이 (6개월)')}
+  <div style="padding:0 16px 16px;position:relative;height:80px"><canvas id="gradeChart" role="img" aria-label="6개월 등급 추이">등급 추이 차트.</canvas></div>
+  `);
+  mkChart('gradeChart',{type:'bar',data:{labels:['8월','9월','10월','11월','12월','1월'],datasets:[{data:[61,64,68,68,76,78],backgroundColor:['#888','#888','#888','#1a73e8','#1a73e8','#16a34a'],borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:9},color:'#888'},grid:{display:false}},y:{ticks:{font:{size:9},color:'#888'},grid:{color:'rgba(0,0,0,.05)'},min:50,max:100}}}});
+}
+
+function renderReportScore(){
+  ph(`
+  <div style="margin:12px 16px 0;padding:12px;background:#f3f4f6;border-radius:10px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span style="font-size:12px;color:#888">총점</span><span style="font-size:24px;font-weight:700;color:#16a34a">78.2</span></div>
+    <div class="bar-track" style="height:8px"><div class="bar-fill" style="width:78.2%;background:#16a34a;height:100%"></div></div>
+    <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:10px;color:#888"><span>0</span><span>W(60)</span><span>A(70)</span><span>S(85)</span><span>100</span></div>
+  </div>
+  ${sectionHdr('수익성 · 16.2 / 25점')}
+  <div style="margin:0 16px 8px;border-left:3px solid #16a34a;padding-left:10px;border-radius:0">
+    ${rowItem('연환산 수익률 (40%)','7.4점 → +18.4%','grn')}${rowItem('샤프 비율 (35%)','5.9점 → 1.82','grn')}${rowItem('MDD 점수 (25%)','2.9점 → -14.2%','grn')}
+  </div>
+  ${sectionHdr('일관성 · 22.1 / 30점')}
+  <div style="margin:0 16px 8px;border-left:3px solid #16a34a;padding-left:10px;border-radius:0">
+    ${rowItem('롤링 편차 역수 (50%)','11.8점 → std 6.2%','grn')}${rowItem('하락장 성과 (50%)','10.3점 → +8.1%','grn')}
+  </div>
+  ${sectionHdr('리스크 · 13.8 / 25점 ⚠ 취약')}
+  <div style="margin:0 16px 8px;border-left:3px solid #f59e0b;padding-left:10px;border-radius:0">
+    ${rowItem('손익비 (50%)','6.8점 → 1.82','amb')}${rowItem('손절 실행률 (30%)','3.2점 → 52% ↓','red')}${rowItem('종목 집중도 (20%)','3.8점 → 38%','grn')}
+  </div>
+  ${sectionHdr('타이밍 · 16.1 / 20점')}
+  <div style="margin:0 16px 8px;border-left:3px solid #1a73e8;padding-left:10px;border-radius:0">
+    ${rowItem('매수 정확도 (50%)','8.3점 → 68.3%','blu')}${rowItem('매도 정확도 (50%)','7.8점 → 65.1%','blu')}
+  </div>
+  <div style="margin:0 16px 16px;padding:12px;background:#eff6ff;border-radius:10px;border:1px solid #bfdbfe"><div style="font-size:12px;font-weight:600;color:#1e40af;margin-bottom:3px">A → S 승격까지 6.8점 필요</div><div style="font-size:11px;color:#1e40af;line-height:1.5">손절 실행률 52% → 85% 개선 시 점수 +4.2점, 총점 82.4점 예상</div></div>`);
+}
+
+function renderReportDNA(){
+  ph(`
+  ${sectionHdr('나의 투자 DNA')}
+  <div class="p-card">
+    <div style="font-size:13px;font-weight:600;color:#111;margin-bottom:10px">스타일 분류 · 스윙 트레이더</div>
+    <div class="stat2" style="padding:0">${statCard('평균 보유','8.3일','','gry')}${statCard('월 거래','19.5건','','gry')}${statCard('강세 섹터','반도체','','gry')}${statCard('최고 수익','+41.2%','단일 종목','grn')}</div>
+  </div>
+  ${sectionHdr('강점 (상위 30%)')}
+  <div style="padding:0 16px;display:flex;flex-direction:column;gap:6px">
+    <div style="padding:10px 12px;background:#f0fdf4;border-radius:10px;border:1px solid #86efac"><div style="display:flex;justify-content:space-between"><span style="font-size:13px;font-weight:600;color:#16a34a">매수 타이밍</span><span style="font-size:12px;font-weight:600;color:#16a34a">상위 18%</span></div><div style="font-size:11px;color:#16a34a;margin-top:3px;opacity:.85">저가 매수 위치 평균 0.28. 고수 평균(0.31)보다 우수.</div></div>
+    <div style="padding:10px 12px;background:#f0fdf4;border-radius:10px;border:1px solid #86efac"><div style="display:flex;justify-content:space-between"><span style="font-size:13px;font-weight:600;color:#16a34a">하락장 방어</span><span style="font-size:12px;font-weight:600;color:#16a34a">상위 22%</span></div><div style="font-size:11px;color:#16a34a;margin-top:3px;opacity:.85">하락장 수익률 +8.1%. 역발상 감각이 뛰어납니다.</div></div>
+  </div>
+  ${sectionHdr('약점 (개선 필요)')}
+  <div style="padding:0 16px 8px;display:flex;flex-direction:column;gap:6px">
+    <div style="padding:10px 12px;background:#fef2f2;border-radius:10px;border:1px solid #fca5a5"><div style="display:flex;justify-content:space-between"><span style="font-size:13px;font-weight:600;color:#dc2626">손절 실행 미흡</span><span style="font-size:12px;font-weight:600;color:#dc2626">하위 38%</span></div><div style="font-size:11px;color:#dc2626;margin-top:3px;opacity:.85">실행률 52%. S등급 평균(92%) 대비 40%p 차이.</div></div>
+    <div style="padding:10px 12px;background:#fffbeb;border-radius:10px;border:1px solid #fcd34d"><div style="display:flex;justify-content:space-between"><span style="font-size:13px;font-weight:600;color:#854F0B">매도 타이밍 분산</span><span style="font-size:12px;font-weight:600;color:#854F0B">하위 45%</span></div><div style="font-size:11px;color:#854F0B;margin-top:3px;opacity:.85">매도 후 5일 추가 상승 35%. 이익 실현이 다소 이릅니다.</div></div>
+  </div>
+  <div style="height:16px"></div>`);
+}
+
+function renderReportMission(){
+  const m=[false,false,false];
+  function getMissionHTML(){
+    const pts=m.reduce((a,v,i)=>a+(v?[3.2,1.4,0.8][i]:0),0);
+    const proj=(78.2+pts).toFixed(1);
+    return`
+  <div style="margin:12px 16px 0;padding:12px;background:#f3f4f6;border-radius:10px;display:flex;align-items:center;justify-content:space-between">
+    <div style="text-align:center"><div style="font-size:18px;font-weight:700;color:#111">A 등급</div><div style="font-size:10px;color:#888">현재</div></div>
+    <div style="font-size:16px;color:#888">→</div>
+    <div style="text-align:center"><div style="font-size:18px;font-weight:700;color:#f59e0b">S 등급</div><div style="font-size:10px;color:#888">목표</div></div>
+    <div style="text-align:right"><div style="font-size:11px;color:#888">달성 예상</div><div style="font-size:13px;font-weight:600;color:#1a73e8">약 2개월</div></div>
+  </div>
+  ${sectionHdr('이달의 미션')}
+  <div class="mission-card" style="border-color:${m[0]?'#16a34a':'#fca5a5'}">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+      <div style="display:flex;align-items:center;gap:8px">
+        <div onclick="missionTog(0)" style="width:20px;height:20px;border-radius:50%;border:1.5px solid #dc2626;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:11px;${m[0]?'background:#16a34a;border-color:#16a34a;color:#fff':''}">${m[0]?'✓':''}</div>
+        <div><div style="font-size:13px;font-weight:500;color:#111">손절 실행률 70% 달성</div><div style="font-size:10px;color:#888">리스크 점수 +3.2점 예상</div></div>
+      </div>
+      <span style="font-size:10px;padding:2px 7px;border-radius:8px;background:#fef2f2;color:#dc2626;font-weight:600">필수</span>
+    </div>
+    <div style="background:#f3f4f6;border-radius:8px;padding:8px 10px;font-size:11px;color:#666">-5% 손실 도달 시 즉시 매도. 이번 달 3회 중 ${m[0]?3:0}회 실행</div>
+  </div>
+  <div class="mission-card" style="border-color:${m[1]?'#16a34a':'#fcd34d'}">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+      <div style="display:flex;align-items:center;gap:8px">
+        <div onclick="missionTog(1)" style="width:20px;height:20px;border-radius:50%;border:1.5px solid #f59e0b;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:11px;${m[1]?'background:#16a34a;border-color:#16a34a;color:#fff':''}">${m[1]?'✓':''}</div>
+        <div><div style="font-size:13px;font-weight:500;color:#111">1차 목표가 도달 후 50% 매도</div><div style="font-size:10px;color:#888">타이밍 점수 +1.4점 예상</div></div>
+      </div>
+      <span style="font-size:10px;padding:2px 7px;border-radius:8px;background:#fffbeb;color:#854F0B;font-weight:600">권장</span>
+    </div>
+    <div style="background:#f3f4f6;border-radius:8px;padding:8px 10px;font-size:11px;color:#666">수익 +10% 달성 시 절반 매도 후 나머지 보유</div>
+  </div>
+  <div style="margin:0 16px 8px;padding:12px;background:#f3f4f6;border-radius:10px">
+    <div style="font-size:11px;color:#888;margin-bottom:6px">미션 완료 시 예상 점수</div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="text-align:center"><div style="font-size:18px;font-weight:700;color:#111">78.2</div><div style="font-size:10px;color:#888">현재</div></div>
+      <div style="flex:1"><div class="bar-track"><div class="bar-fill" style="width:${Math.round(pts/5*100)}%;background:#16a34a"></div></div></div>
+      <div style="text-align:center"><div style="font-size:18px;font-weight:700;color:#16a34a">${proj}</div><div style="font-size:10px;color:#888">달성 시</div></div>
+    </div>
+  </div>
+  <div style="height:16px"></div>`;
+  }
+  window.missionTog=function(i){m[i]=!m[i];ph(getMissionHTML());}
+  ph(getMissionHTML());
+}
+
+/* ═══════════════════════════════════════════════
+   2. 시장 국면
+═══════════════════════════════════════════════ */
+function renderPhaseBoard(){
+  ph(`
+  <div class="p-card" style="border:1.5px solid #16a34a;margin-top:12px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <div><div style="font-size:11px;color:#888">현재 시장 국면</div><div style="font-size:24px;font-weight:700;color:#16a34a;margin-top:2px">상승장</div><div style="font-size:11px;color:#888;margin-top:1px">2024.01.08 진입 · 8일째</div></div>
+      <div style="width:54px;height:54px;border-radius:12px;background:#f0fdf4;border:1.5px solid #16a34a;display:flex;align-items:center;justify-content:center;font-size:22px">↗</div>
+    </div>
+    <div class="stat2" style="padding:0">${statCard('KOSPI','2,578','+0.82% 오늘','grn')}${statCard('20일 이동평균','2,492','+3.5% 위','grn')}</div>
+  </div>
+  ${sectionHdr('KOSPI 30일 추이')}
+  <div style="padding:0 16px;position:relative;height:90px"><canvas id="kospiMini" role="img" aria-label="KOSPI 30일 추이">KOSPI 추이.</canvas></div>
+  ${sectionHdr('현재 상승장 통계')}
+  ${rowItem('국면 지속일','8일','grn')}${rowItem('구간 KOSPI 수익률','+3.5%','grn')}${rowItem('S등급 고수 평균 수익률','+6.8%','grn')}${rowItem('변동성 지수','18.2 (낮음)','')}${rowItem('3년 국채 금리','3.45%','')}
+  ${sectionHdr('최근 국면 이력')}
+  <div style="padding:0 16px 16px;display:flex;flex-direction:column;gap:6px">
+    <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#f3f4f6;border-radius:8px"><div style="width:8px;height:8px;border-radius:50%;background:#16a34a;flex-shrink:0"></div><div style="flex:1"><div style="font-size:12px;font-weight:500;color:#111">상승장</div><div style="font-size:10px;color:#888">01/08 ~ 현재 · 8일</div></div><div style="font-size:12px;font-weight:600;color:#16a34a">+3.5%</div></div>
+    <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#f3f4f6;border-radius:8px"><div style="width:8px;height:8px;border-radius:50%;background:#dc2626;flex-shrink:0"></div><div style="flex:1"><div style="font-size:12px;font-weight:500;color:#111">하락장</div><div style="font-size:10px;color:#888">12/18 ~ 01/07 · 20일</div></div><div style="font-size:12px;font-weight:600;color:#dc2626">-7.2%</div></div>
+  </div>`);
+  const ks=[2410,2385,2370,2360,2345,2330,2320,2310,2335,2348,2341,2325,2310,2380,2420,2445,2480,2510,2535,2558,2578];
+  mkChart('kospiMini',{type:'line',data:{labels:ks.map((_,i)=>i+1),datasets:[{data:ks,borderColor:'#16a34a',backgroundColor:'transparent',borderWidth:2,pointRadius:0,tension:.3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{display:false},y:{display:false}}}});
+}
+
+function renderPhaseAlert(){
+  ph(`
+  ${sectionHdr('국면 전환 기준 시뮬레이터')}
+  <div class="p-card">
+    <div style="font-size:11px;color:#888;margin-bottom:8px">KOSPI가 20일 이동평균 대비</div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span style="font-size:11px;color:#888">-10%</span>
+      <input type="range" min="-10" max="10" value="3.5" step=".1" style="flex:1" id="maSlider" oninput="updatePhaseResult(this.value)">
+      <span style="font-size:11px;color:#888">+10%</span>
+    </div>
+    <div style="text-align:center;margin-top:6px;font-size:15px;font-weight:700;color:#111" id="sliderVal">+3.5%</div>
+    <div id="phaseRes" style="margin-top:8px;padding:8px;border-radius:8px;text-align:center;background:#f0fdf4"><div style="font-size:14px;font-weight:700;color:#16a34a">상승장</div><div style="font-size:11px;color:#16a34a;margin-top:1px">20일MA +3% 초과</div></div>
+  </div>
+  <div class="signal-card" style="border:1.5px solid #dc2626;margin-top:8px">
+    <div class="signal-hdr" style="background:#fef2f2"><div><div style="font-size:10px;color:#dc2626">국면 전환 알림</div><div style="font-size:15px;font-weight:700;color:#dc2626;margin-top:2px">하락장 진입 감지</div></div></div>
+    <div class="signal-body"><div style="font-size:12px;color:#666;line-height:1.6">KOSPI 2,341 · 20일MA 대비 <b style="color:#dc2626">-3.2%</b> 이탈<br>S등급 고수의 하락장 방어 전략을 확인하세요.</div><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:8px"><div style="padding:8px;border:1px solid #fca5a5;border-radius:8px;text-align:center;font-size:11px;font-weight:600;color:#dc2626;cursor:pointer">방어 전략 보기</div><div style="padding:8px;border:0.5px solid #e5e7eb;border-radius:8px;text-align:center;font-size:11px;color:#888;cursor:pointer">나중에</div></div></div>
+  </div>
+  <div class="signal-card" style="border:1.5px solid #16a34a;margin-top:8px;margin-bottom:16px">
+    <div class="signal-hdr" style="background:#f0fdf4"><div><div style="font-size:10px;color:#16a34a">국면 전환 알림</div><div style="font-size:15px;font-weight:700;color:#16a34a;margin-top:2px">상승장 진입 감지</div></div></div>
+    <div class="signal-body"><div style="font-size:12px;color:#666;line-height:1.6">KOSPI 2,578 · <b style="color:#16a34a">+3.5%</b> 돌파<br>S등급 고수의 추종 신호 3건이 생성됐습니다.</div><div style="margin-top:8px;padding:8px;border:1px solid #86efac;border-radius:8px;text-align:center;font-size:11px;font-weight:600;color:#16a34a;cursor:pointer">신호 확인하기</div></div>
+  </div>`);
+  window.updatePhaseResult=function(v){
+    const n=parseFloat(v);
+    document.getElementById('sliderVal').textContent=(n>=0?'+':'')+n.toFixed(1)+'%';
+    const el=document.getElementById('phaseRes');
+    if(n>3){el.style.background='#f0fdf4';el.innerHTML='<div style="font-size:14px;font-weight:700;color:#16a34a">상승장</div><div style="font-size:11px;color:#16a34a;margin-top:1px">20일MA +3% 초과</div>';}
+    else if(n<-3){el.style.background='#fef2f2';el.innerHTML='<div style="font-size:14px;font-weight:700;color:#dc2626">하락장</div><div style="font-size:11px;color:#dc2626;margin-top:1px">20일MA -3% 이하</div>';}
+    else{el.style.background='#f3f4f6';el.innerHTML='<div style="font-size:14px;font-weight:700;color:#888">횡보장</div><div style="font-size:11px;color:#888;margin-top:1px">20일MA ±3% 이내</div>';}
+  };
+}
+
+function renderPhaseStrategy(){
+  let selPhase=0;
+  const phaseData=[
+    {nm:'상승장',col:'#16a34a',bg:'#f0fdf4',stats:[['S등급 고수 평균 수익','+6.8%'],['권장 포트 비중','최대 100%'],['손절 기준','MDD ×1.2'],['추종 활용','단독+공통']],tips:['모멘텀 종목 비중 확대','손익비 2.5+ 신호만 진입','목표가 전 섣부른 매도 자제']},
+    {nm:'하락장',col:'#dc2626',bg:'#fef2f2',stats:[['S등급 고수 평균 수익','+2.1%'],['권장 포트 비중','30~50%'],['손절 기준','MDD ×0.8 엄격'],['추종 활용','공통 2명+ 한정']],tips:['현금 비중 50% 이상 유지','역발상 고수만 추종','손절 기준 20% 타이트하게']},
+    {nm:'횡보장',col:'#888',bg:'#f3f4f6',stats:[['S등급 고수 평균 수익','+0.8%'],['권장 포트 비중','50~70%'],['손절 기준','MDD 기본'],['추종 활용','공통 3명+ 권장']],tips:['신규 진입 최소화','보유 종목 일부 수익 실현','다음 국면 전환 신호 대기']},
+  ];
+  function renderPhaseContent(){
+    const d=phaseData[selPhase];
+    return`
+    <div style="display:flex;padding:10px 16px 0;gap:6px">
+      ${phaseData.map((p,i)=>`<div onclick="selPhaseTab(${i})" style="flex:1;padding:7px 6px;border-radius:8px;text-align:center;cursor:pointer;font-size:12px;font-weight:${i===selPhase?'700':'400'};border:${i===selPhase?`1.5px solid ${p.col}`:'0.5px solid #e5e7eb'};background:${i===selPhase?p.bg:'#fff'};color:${i===selPhase?p.col:'#888'}">${p.nm}</div>`).join('')}
+    </div>
+    <div class="p-card" style="border-color:${d.col}">
+      ${d.stats.map(([k,v])=>`<div class="p-row" style="border-color:#f0f0f0"><span class="p-row-k">${k}</span><span class="p-row-v" style="color:${d.col}">${v}</span></div>`).join('')}
+    </div>
+    <div class="p-card">
+      <div style="font-size:11px;color:#888;font-weight:600;margin-bottom:8px">S등급 공통 전략</div>
+      ${d.tips.map(t=>`<div style="display:flex;gap:8px;margin-bottom:6px"><div style="width:4px;height:4px;border-radius:50%;background:${d.col};margin-top:5px;flex-shrink:0"></div><div style="font-size:12px;color:#555;line-height:1.5">${t}</div></div>`).join('')}
+    </div>
+    <div style="height:16px"></div>`;
+  }
+  window.selPhaseTab=function(i){selPhase=i;ph(renderPhaseContent());}
+  ph(renderPhaseContent());
+}
+
+function renderPhaseSetting(){
+  ph(`
+  ${sectionHdr('국면 전환 알림')}
+  <div class="p-row"><div><div style="font-size:13px;color:#111">상승장 진입 알림</div><div style="font-size:11px;color:#888">20일MA +3% 돌파</div></div><div id="ps0" class="toggle toggle-on" onclick="tog('ps0')"><div id="ps0_k" class="toggle-knob" style="left:18px"></div></div></div>
+  <div class="p-row"><div><div style="font-size:13px;color:#111">하락장 진입 알림</div><div style="font-size:11px;color:#888">20일MA -3% 이탈</div></div><div id="ps1" class="toggle toggle-on" onclick="tog('ps1')"><div id="ps1_k" class="toggle-knob" style="left:18px"></div></div></div>
+  <div class="p-row"><div><div style="font-size:13px;color:#111">횡보장 진입 알림</div><div style="font-size:11px;color:#888">국면 전환 감지</div></div><div id="ps2" class="toggle toggle-off" onclick="tog('ps2')"><div id="ps2_k" class="toggle-knob" style="left:2px"></div></div></div>
+  ${sectionHdr('민감도 조정')}
+  <div class="p-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span style="font-size:12px;color:#666">국면 전환 기준</span><span style="font-size:14px;font-weight:700;color:#111" id="sensPh">± 3.0%</span></div>
+    <input type="range" min="1" max="5" value="3" step=".5" style="width:100%" oninput="document.getElementById('sensPh').textContent='± '+parseFloat(this.value).toFixed(1)+'%'">
+    <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:10px;color:#888"><span>민감(1%)</span><span>기본(3%)</span><span>둔감(5%)</span></div>
+  </div>
+  ${sectionHdr('추가 알림')}
+  <div class="p-row"><div><div style="font-size:13px;color:#111">변동성 급등 경고</div><div style="font-size:11px;color:#888">VIX 25 이상</div></div><div id="ps3" class="toggle toggle-on" onclick="tog('ps3')"><div id="ps3_k" class="toggle-knob" style="left:18px"></div></div></div>
+  <div class="p-row" style="border-bottom:none"><div><div style="font-size:13px;color:#111">고수 대응 전략 알림</div><div style="font-size:11px;color:#888">국면 전환 시 요약</div></div><div id="ps4" class="toggle toggle-on" onclick="tog('ps4')"><div id="ps4_k" class="toggle-knob" style="left:18px"></div></div></div>
+  <div style="height:16px"></div>`);
+}
+
+/* ═══════════════════════════════════════════════
+   3. 고수 랭킹 리더보드
+═══════════════════════════════════════════════ */
+const LEADERS=[
+  {rank:1,nm:'이서연',style:'역발상',score:92.1,ret:'+62%',grade:'S',chg:'→'},
+  {rank:2,nm:'정도현',style:'역발상',score:89.4,ret:'+44%',grade:'S',chg:'↑'},
+  {rank:3,nm:'박지훈',style:'모멘텀',score:87.2,ret:'+55%',grade:'S',chg:'↓'},
+  {rank:4,nm:'최수진',style:'장기',score:85.8,ret:'+71%',grade:'S',chg:'→'},
+  {rank:5,nm:'김민준',style:'스윙',score:78.2,ret:'+35%',grade:'A',chg:'↑'},
+  {rank:6,nm:'윤하은',style:'단타',score:75.5,ret:'+28%',grade:'A',chg:'→'},
+  {rank:7,nm:'강준서',style:'스윙',score:73.1,ret:'+40%',grade:'A',chg:'↑'},
+  {rank:8,nm:'임나윤',style:'모멘텀',score:71.4,ret:'+32%',grade:'A',chg:'↓'},
+];
+function rankBg(r){return r===1?'#FFD700':r===2?'#C0C0C0':r===3?'#CD7F32':'#e5e7eb';}
+function rankTx(r){return r<=3?'#333':'#888';}
+function renderLeaderAll(){
+  ph(`
+  ${sectionHdr('전체 랭킹 · 2024년 1월 기준')}
+  ${LEADERS.map(l=>`
+    <div class="leaderboard-row">
+      <div class="rank-badge" style="background:${rankBg(l.rank)};color:${rankTx(l.rank)}">${l.rank}</div>
+      <div class="${l.grade==='S'?'av av-s':'av av-a'}" style="width:32px;height:32px;font-size:11px">${l.nm[0]}</div>
+      <div style="flex:1"><div style="font-size:13px;font-weight:500;color:#111">${l.nm} <span class="${l.grade==='S'?'tag-s':'tag-a'}">${l.grade}</span></div><div style="font-size:11px;color:#888;margin-top:1px">${l.style}</div></div>
+      <div style="text-align:right"><div style="font-size:14px;font-weight:700;color:${l.grade==='S'?'#16a34a':'#1a73e8'}">${l.score}</div><div style="font-size:11px;color:#888">${l.ret}</div></div>
+      <div style="font-size:12px;font-weight:700;color:${l.chg==='↑'?'#16a34a':l.chg==='↓'?'#dc2626':'#888'};margin-left:6px">${l.chg}</div>
+    </div>`).join('')}
+  <div style="height:16px"></div>`);
+}
+
+function renderLeaderStyle(){
+  const styles=['스윙','단타','장기','모멘텀','역발상'];
+  let sel=0;
+  function getHTML(){
+    return`
+    <div style="display:flex;gap:5px;padding:10px 16px 0;flex-wrap:wrap">
+      ${styles.map((s,i)=>`<div onclick="selStyle(${i})" style="font-size:11px;padding:4px 10px;border-radius:14px;border:${i===sel?'1.5px solid #1a73e8':'0.5px solid #e5e7eb'};background:${i===sel?'#e8f0fe':'#fff'};color:${i===sel?'#1a73e8':'#888'};cursor:pointer;font-weight:${i===sel?'600':'400'}">${s}</div>`).join('')}
+    </div>
+    ${LEADERS.filter(l=>l.style===styles[sel]).map(l=>`
+    <div class="leaderboard-row">
+      <div class="rank-badge" style="background:${rankBg(l.rank)};color:${rankTx(l.rank)}">${l.rank}</div>
+      <div class="${l.grade==='S'?'av av-s':'av av-a'}" style="width:32px;height:32px;font-size:11px">${l.nm[0]}</div>
+      <div style="flex:1"><div style="font-size:13px;font-weight:500;color:#111">${l.nm} <span class="${l.grade==='S'?'tag-s':'tag-a'}">${l.grade}</span></div><div style="font-size:11px;color:#888">${l.style}</div></div>
+      <div style="text-align:right"><div style="font-size:14px;font-weight:700;color:${l.grade==='S'?'#16a34a':'#1a73e8'}">${l.score}</div><div style="font-size:11px;color:#888">${l.ret}</div></div>
+    </div>`).join('')||'<div style="text-align:center;padding:24px;color:#888;font-size:13px">해당 스타일 데이터 없음</div>'}
+    <div style="height:16px"></div>`;
+  }
+  window.selStyle=function(i){sel=i;ph(getHTML());}
+  ph(getHTML());
+}
+
+function renderLeaderChange(){
+  ph(`
+  ${sectionHdr('이달 등급 변화')}
+  <div style="padding:0 16px 8px">
+    <div style="font-size:12px;font-weight:600;color:#16a34a;padding:8px 0 4px">↑ 승격</div>
+    ${[{nm:'정도현',from:'A',to:'S',score:89.4},{nm:'강준서',from:'W',to:'A',score:73.1}].map(l=>`<div class="p-row"><div style="display:flex;align-items:center;gap:8px"><div class="av av-s" style="width:28px;height:28px;font-size:11px">${l.nm[0]}</div><div style="font-size:13px;font-weight:500;color:#111">${l.nm}</div></div><div style="display:flex;align-items:center;gap:4px;font-size:12px;font-weight:600"><span style="color:#888">${l.from}</span><span style="color:#16a34a">→${l.to}</span><span style="color:#888;font-size:11px;margin-left:4px">${l.score}점</span></div></div>`).join('')}
+    <div style="font-size:12px;font-weight:600;color:#dc2626;padding:8px 0 4px">↓ 강등</div>
+    ${[{nm:'박지훈',from:'S',to:'A',score:85.3},{nm:'임나윤',from:'A',to:'W',score:68.9}].map(l=>`<div class="p-row"><div style="display:flex;align-items:center;gap:8px"><div class="av av-a" style="width:28px;height:28px;font-size:11px">${l.nm[0]}</div><div style="font-size:13px;font-weight:500;color:#111">${l.nm}</div></div><div style="display:flex;align-items:center;gap:4px;font-size:12px;font-weight:600"><span style="color:#888">${l.from}</span><span style="color:#dc2626">→${l.to}</span><span style="color:#888;font-size:11px;margin-left:4px">${l.score}점</span></div></div>`).join('')}
+    <div style="font-size:12px;font-weight:600;color:#888;padding:8px 0 4px">→ 유지</div>
+    ${[{nm:'이서연',grade:'S',score:92.1},{nm:'최수진',grade:'S',score:85.8}].map(l=>`<div class="p-row"><div style="display:flex;align-items:center;gap:8px"><div class="av av-s" style="width:28px;height:28px;font-size:11px">${l.nm[0]}</div><div style="font-size:13px;font-weight:500;color:#111">${l.nm}</div></div><span class="tag-s">${l.grade} ${l.score}점</span></div>`).join('')}
+  </div>
+  <div style="height:16px"></div>`);
+}
+
+function renderLeaderMe(){
+  ph(`
+  <div class="p-card" style="border-color:#1a73e8;margin-top:12px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="av av-a" style="width:44px;height:44px;font-size:16px">홍</div>
+        <div><div style="font-size:16px;font-weight:600;color:#111">홍길동 <span class="tag-a">A</span></div><div style="font-size:11px;color:#888;margin-top:1px">스윙 · 분석 12개월</div></div>
+      </div>
+      <div style="text-align:right"><div style="font-size:24px;font-weight:700;color:#1a73e8">#247</div><div style="font-size:11px;color:#888">전체 랭킹</div></div>
+    </div>
+    <div class="stat2" style="padding:0">${statCard('알고리즘 점수','78.2','A등급','blu')}${statCard('동일 스타일 중','상위 31%','스윙 트레이더','blu')}</div>
+  </div>
+  ${sectionHdr('나보다 잘하는 스윙 트레이더')}
+  ${[{nm:'김민준',score:78.2,ret:'+35%',rank:5},{nm:'강준서',score:73.1,ret:'+40%',rank:7}].map(l=>`
+    <div class="leaderboard-row">
+      <div class="rank-badge" style="background:#e5e7eb;color:#888">${l.rank}</div>
+      <div class="av av-a" style="width:32px;height:32px;font-size:11px">${l.nm[0]}</div>
+      <div style="flex:1"><div style="font-size:13px;font-weight:500;color:#111">${l.nm}</div><div style="font-size:11px;color:#888">스윙</div></div>
+      <div style="text-align:right"><div style="font-size:14px;font-weight:700;color:#1a73e8">${l.score}</div><div style="font-size:11px;color:#888">${l.ret}</div></div>
+    </div>`).join('')}
+  <div style="padding:4px 16px 16px;font-size:12px;color:#1a73e8;text-align:center;cursor:pointer">이 고수 추종하기 →</div>`);
+}
+
+/* ═══════════════════════════════════════════════
+   4. 고수 vs 나 비교
+═══════════════════════════════════════════════ */
+function renderCmpMetric(){
+  const items=[
+    {k:'연환산 수익률',me:'+18.4%',ex:'+62.0%',meGood:false},
+    {k:'샤프 비율',me:'1.82',ex:'3.10',meGood:false},
+    {k:'MDD',me:'-14.2%',ex:'-6.5%',meGood:false},
+    {k:'손익비',me:'1.82',ex:'4.20',meGood:false},
+    {k:'손절 실행률',me:'52%',ex:'92%',meGood:false},
+    {k:'매수 정확도',me:'68%',ex:'81%',meGood:false},
+    {k:'하락장 수익',me:'+8.1%',ex:'+25%',meGood:true},
+  ];
+  ph(`
+  <div style="margin:12px 16px 8px;padding:10px 12px;background:#f3f4f6;border-radius:8px;display:flex;justify-content:space-between;align-items:center">
+    <span style="font-size:12px;color:#888">비교 대상</span>
+    <span style="font-size:13px;font-weight:600;color:#111">이서연 (S등급 · 92.1점)</span>
+  </div>
+  ${sectionHdr('지표별 비교')}
+  ${items.map(it=>`
+  <div class="p-row">
+    <span class="p-row-k">${it.k}</span>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span style="font-size:12px;color:${it.meGood?'#16a34a':'#888'};font-weight:${it.meGood?'700':'400'}">${it.me}</span>
+      <span style="font-size:10px;color:#ccc">vs</span>
+      <span style="font-size:12px;color:${it.meGood?'#888':'#f59e0b'};font-weight:${it.meGood?'400':'700'}">${it.ex}</span>
+    </div>
+  </div>`).join('')}
+  <div style="margin:10px 16px 16px;padding:10px 12px;background:#fffbeb;border-radius:8px;border:1px solid #fcd34d"><div style="font-size:11px;color:#854F0B;line-height:1.6">핵심 격차: 손절 실행률 40%p 차이가 수익률 격차의 주된 원인입니다. 타이밍 감각은 근소한 차이입니다.</div></div>`);
+}
+
+function renderCmpChart(){
+  ph(`
+  ${sectionHdr('월별 수익률 비교')}
+  <div style="padding:0 16px;display:flex;gap:12px;margin-bottom:6px">
+    <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:#888"><span style="width:16px;height:3px;background:#1a73e8;display:inline-block;border-radius:2px"></span>나</span>
+    <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:#888"><span style="width:16px;height:3px;background:#f59e0b;display:inline-block;border-radius:2px"></span>이서연(S)</span>
+  </div>
+  <div style="padding:0 16px;position:relative;height:180px"><canvas id="cmpChart" role="img" aria-label="월별 수익률 비교">비교 차트.</canvas></div>
+  ${sectionHdr('격차 분석')}
+  <div class="stat2">${statCard('평균 격차','-3.6%p','월 평균 나 vs 고수','red')}${statCard('최대 역전','+2.1%p','내가 앞선 최고값','grn')}</div>
+  <div style="padding:0 16px 16px;font-size:12px;color:#555;line-height:1.6;margin-top:8px">하락장(11월, 12월) 구간에서 내 수익률이 고수에 근접합니다. 방어 능력은 검증됐으나 상승장 추세 추종 능력 강화가 필요합니다.</div>`);
+  mkChart('cmpChart',{type:'line',data:{labels:['2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월','1월'],datasets:[{label:'나',data:[2.1,-1.2,3.4,1.8,-0.5,2.2,4.1,-2.3,1.5,3.8,2.1,4.2],borderColor:'#1a73e8',backgroundColor:'transparent',borderWidth:2,pointRadius:2,tension:.3},{label:'이서연',data:[5.2,2.1,7.8,4.5,3.2,6.1,8.4,1.2,4.8,5.1,4.3,7.9],borderColor:'#f59e0b',backgroundColor:'transparent',borderWidth:2,pointRadius:2,tension:.3,borderDash:[4,3]}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:9},color:'#888'},grid:{color:'rgba(0,0,0,.05)'}},y:{ticks:{font:{size:9},color:'#888',callback:v=>v+'%'},grid:{color:'rgba(0,0,0,.05)'}}}}});
+}
+
+function renderCmpGap(){
+  const gaps=[{label:'손절 실행률',me:52,ex:92,unit:'%',priority:'HIGH'},{label:'손익비',me:1.82,ex:4.2,unit:'',priority:'HIGH'},{label:'연수익률',me:18.4,ex:62,unit:'%',priority:'MED'},{label:'샤프비율',me:1.82,ex:3.1,unit:'',priority:'MED'},{label:'매수 정확도',me:68,ex:81,unit:'%',priority:'LOW'}];
+  const pCol={'HIGH':'#dc2626','MED':'#f59e0b','LOW':'#888'};
+  ph(`
+  ${sectionHdr('강점 격차 순위')}
+  ${gaps.map(g=>`
+  <div class="p-row">
+    <div style="flex:1">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+        <span style="font-size:12px;color:#111">${g.label}</span>
+        <span style="font-size:10px;padding:1px 6px;border-radius:6px;background:${pCol[g.priority]}22;color:${pCol[g.priority]};font-weight:600">${g.priority}</span>
+      </div>
+      <div style="display:flex;gap:4px;align-items:center;margin-bottom:3px"><span style="font-size:10px;color:#888;width:20px;text-align:right">나</span><div style="flex:1"><div class="bar-track"><div class="bar-fill" style="width:${Math.round(g.me/g.ex*100)}%;background:#1a73e8"></div></div></div><span style="font-size:11px;font-weight:600;color:#1a73e8;width:36px;text-align:right">${g.me}${g.unit}</span></div>
+      <div style="display:flex;gap:4px;align-items:center"><span style="font-size:10px;color:#888;width:20px;text-align:right">고수</span><div style="flex:1"><div class="bar-track"><div class="bar-fill" style="width:100%;background:#f59e0b"></div></div></div><span style="font-size:11px;font-weight:600;color:#f59e0b;width:36px;text-align:right">${g.ex}${g.unit}</span></div>
+    </div>
+  </div>`).join('')}
+  <div style="height:16px"></div>`);
+}
+
+function renderCmpImprove(){
+  ph(`
+  ${sectionHdr('우선 개선 포인트')}
+  <div style="padding:0 16px;display:flex;flex-direction:column;gap:8px">
+    <div style="padding:12px;background:#fef2f2;border-radius:10px;border:1px solid #fca5a5">
+      <div style="font-size:13px;font-weight:600;color:#dc2626;margin-bottom:4px">1순위 · 손절 실행률</div>
+      <div style="font-size:11px;color:#dc2626;line-height:1.5;margin-bottom:8px">현재 52% → 목표 85% 개선 시 리스크 점수 +4.2점, 연 수익률 약 +8%p 개선 예상</div>
+      <div style="padding:7px;background:#dc2626;color:#fff;border-radius:8px;text-align:center;font-size:12px;font-weight:600;cursor:pointer">손절 습관 코치 시작 →</div>
+    </div>
+    <div style="padding:12px;background:#fffbeb;border-radius:10px;border:1px solid #fcd34d">
+      <div style="font-size:13px;font-weight:600;color:#854F0B;margin-bottom:4px">2순위 · 손익비 개선</div>
+      <div style="font-size:11px;color:#854F0B;line-height:1.5;margin-bottom:8px">현재 1.82 → 목표 2.5. 평균 수익 거래 +9.4%는 충분. 손실 거래 -5.2% 축소가 핵심.</div>
+      <div style="padding:7px;background:#f59e0b;color:#fff;border-radius:8px;text-align:center;font-size:12px;font-weight:600;cursor:pointer">분할 매도 미션 시작 →</div>
+    </div>
+    <div style="padding:12px;background:#f0fdf4;border-radius:10px;border:1px solid #86efac">
+      <div style="font-size:13px;font-weight:600;color:#16a34a;margin-bottom:4px">강점 유지 · 하락장 방어</div>
+      <div style="font-size:11px;color:#16a34a;line-height:1.5">하락장 수익률 +8.1%는 상위 22%에 해당합니다. 이 강점을 적극 활용하세요.</div>
+    </div>
+  </div>
+  <div style="height:16px"></div>`);
+}
+
+/* ═══════════════════════════════════════════════
+   5. 구독 멤버십
+═══════════════════════════════════════════════ */
+function renderMemberPlan(){
+  ph(`
+  <div style="padding:14px 16px 8px;text-align:center">
+    <div style="font-size:16px;font-weight:700;color:#111">요금제 선택</div>
+    <div style="font-size:12px;color:#888;margin-top:4px">모든 플랜 · 첫 달 무료 체험</div>
+  </div>
+  <div class="plan-card">
+    <div style="font-size:16px;font-weight:700;color:#111;margin-bottom:4px">Free</div>
+    <div style="font-size:24px;font-weight:700;color:#111;margin-bottom:10px">무료</div>
+    ${['월간 투자 리포트 (요약)','시장 국면 알림','고수 랭킹 상위 10위 조회'].map(f=>`<div style="display:flex;align-items:center;gap:6px;padding:4px 0;font-size:12px;color:#555"><span style="color:#16a34a;font-weight:700">✓</span>${f}</div>`).join('')}
+    <div style="margin-top:12px;padding:10px;border:1px solid #e5e7eb;border-radius:8px;text-align:center;font-size:13px;color:#888;cursor:pointer">현재 이용 중</div>
+  </div>
+  <div class="plan-card plan-card-featured">
+    <div style="font-size:10px;font-weight:700;padding:3px 8px;background:#e8f0fe;color:#1a73e8;border-radius:6px;display:inline-block;margin-bottom:6px">가장 인기</div>
+    <div style="font-size:16px;font-weight:700;color:#111;margin-bottom:4px">Plus</div>
+    <div style="font-size:24px;font-weight:700;color:#1a73e8;margin-bottom:10px">9,900원<span style="font-size:13px;color:#888;font-weight:400">/월</span></div>
+    ${['고수 따라하기 (3명까지)','오늘의 신호 전체','투자 리포트 상세 전체','섹터 순환 신호','히트맵 서비스'].map(f=>`<div style="display:flex;align-items:center;gap:6px;padding:4px 0;font-size:12px;color:#555"><span style="color:#1a73e8;font-weight:700">✓</span>${f}</div>`).join('')}
+    <div style="margin-top:12px;padding:11px;background:#1a73e8;color:#fff;border-radius:8px;text-align:center;font-size:13px;font-weight:600;cursor:pointer">플러스 시작하기</div>
+  </div>
+  <div class="plan-card" style="margin-bottom:16px">
+    <div style="font-size:16px;font-weight:700;color:#111;margin-bottom:4px">Pro</div>
+    <div style="font-size:24px;font-weight:700;color:#9b59b6;margin-bottom:10px">29,900원<span style="font-size:13px;color:#888;font-weight:400">/월</span></div>
+    ${['고수 따라하기 (무제한)','원터치 자동 주문','AI 진단 리포트 심화','전담 알림 커스텀','우선 고객 지원'].map(f=>`<div style="display:flex;align-items:center;gap:6px;padding:4px 0;font-size:12px;color:#555"><span style="color:#9b59b6;font-weight:700">✓</span>${f}</div>`).join('')}
+    <div style="margin-top:12px;padding:11px;background:#9b59b6;color:#fff;border-radius:8px;text-align:center;font-size:13px;font-weight:600;cursor:pointer">프로 시작하기</div>
+  </div>`);
+}
+
+function renderMemberCompare(){
+  ph(`
+  ${sectionHdr('기능 상세 비교')}
+  <div style="padding:0 16px">
+    <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:4px;margin-bottom:6px">
+      <div style="font-size:11px;color:#888">기능</div>
+      <div style="font-size:11px;color:#888;text-align:center">Free</div>
+      <div style="font-size:11px;font-weight:700;color:#1a73e8;text-align:center">Plus</div>
+      <div style="font-size:11px;font-weight:700;color:#9b59b6;text-align:center">Pro</div>
+    </div>
+    ${[
+      ['고수 추종','0명','3명','무제한'],
+      ['투자 리포트','요약','전체','심화+AI'],
+      ['시장 국면 알림','O','O','O'],
+      ['섹터 순환 신호','X','O','O'],
+      ['히트맵','X','O','O'],
+      ['원터치 주문','X','X','O'],
+      ['자동 손절','X','X','O'],
+      ['DNA 진단','1회','O','O'],
+      ['고객 지원','일반','일반','우선'],
+    ].map(([f,a,b,c])=>`
+    <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:4px;padding:8px 0;border-bottom:0.5px solid #f0f0f0">
+      <div style="font-size:12px;color:#333">${f}</div>
+      <div style="font-size:12px;color:${a==='O'?'#16a34a':a==='X'?'#ccc':'#333'};text-align:center;font-weight:${a==='O'||a==='X'?'700':'400'}">${a}</div>
+      <div style="font-size:12px;color:${b==='O'?'#1a73e8':b==='X'?'#ccc':'#1a73e8'};text-align:center;font-weight:${b==='O'||b==='X'?'700':'600'}">${b}</div>
+      <div style="font-size:12px;color:${c==='O'?'#9b59b6':c==='X'?'#ccc':'#9b59b6'};text-align:center;font-weight:${c==='O'||c==='X'?'700':'600'}">${c}</div>
+    </div>`).join('')}
+  </div>
+  <div style="height:16px"></div>`);
+}
+
+function renderMemberPay(){
+  ph(`
+  <div style="padding:14px 16px 8px"><div style="font-size:16px;font-weight:700;color:#111">결제 정보</div><div style="font-size:12px;color:#888;margin-top:2px">Plus · 9,900원/월 · 첫 달 무료</div></div>
+  <div class="p-card">
+    <div style="font-size:12px;color:#888;margin-bottom:8px">결제 수단</div>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      ${['신용·체크카드','카카오페이','네이버페이','토스페이'].map((m,i)=>`<div style="display:flex;align-items:center;gap:8px;padding:10px;border-radius:8px;border:${i===0?'1.5px solid #1a73e8;background:#e8f0fe':'0.5px solid #e5e7eb'};cursor:pointer"><div style="width:16px;height:16px;border-radius:50%;border:1.5px solid ${i===0?'#1a73e8':'#d1d5db'};display:flex;align-items:center;justify-content:center">${i===0?'<div style="width:8px;height:8px;border-radius:50%;background:#1a73e8"></div>':''}</div><span style="font-size:13px;color:${i===0?'#1a73e8':'#333'};font-weight:${i===0?'600':'400'}">${m}</span></div>`).join('')}
+    </div>
+  </div>
+  <div class="p-card">
+    <div class="p-row" style="border-color:#f0f0f0"><span class="p-row-k">플랜</span><span class="p-row-v">Plus</span></div>
+    <div class="p-row" style="border-color:#f0f0f0"><span class="p-row-k">첫 달</span><span class="p-row-v grn">무료</span></div>
+    <div class="p-row" style="border-color:#f0f0f0"><span class="p-row-k">이후 월 결제</span><span class="p-row-v">9,900원</span></div>
+    <div class="p-row" style="border-bottom:none"><span class="p-row-k">자동 결제일</span><span class="p-row-v">매월 16일</span></div>
+  </div>
+  <div style="margin:0 16px;padding:11px;background:#1a73e8;color:#fff;border-radius:10px;text-align:center;font-size:14px;font-weight:600;cursor:pointer">무료 체험 시작하기</div>
+  <div style="font-size:11px;color:#888;text-align:center;margin-top:8px;padding:0 16px 16px">언제든지 해지 가능 · 위약금 없음</div>`);
+}
+
+function renderMemberMy(){
+  ph(`
+  <div class="p-card" style="border-color:#1a73e8;margin-top:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <div><div style="font-size:16px;font-weight:700;color:#111">Plus 멤버십</div><div style="font-size:11px;color:#888;margin-top:2px">2024.01.16 시작 · 첫 달 무료</div></div>
+      <span style="font-size:10px;font-weight:700;padding:3px 8px;border-radius:6px;background:#e8f0fe;color:#1a73e8;border:1px solid #1a73e8">활성</span>
+    </div>
+    <div class="stat2" style="padding:0">${statCard('다음 결제일','2024.02.16','9,900원 예정','gry')}${statCard('사용 기간','1일','첫 달 무료','grn')}</div>
+  </div>
+  ${sectionHdr('이용 현황')}
+  ${rowItem('고수 추종 슬롯','1 / 3명 사용','')}${rowItem('이번 달 신호 수신','12건','')}${rowItem('이번 달 추종 주문','3건','grn')}${rowItem('누적 초과 수익','+11.2%','grn')}
+  ${sectionHdr('플랜 관리')}
+  <div style="padding:0 16px;display:flex;flex-direction:column;gap:6px;margin-bottom:16px">
+    <div style="padding:10px;border:0.5px solid #e5e7eb;border-radius:8px;display:flex;justify-content:space-between;align-items:center;cursor:pointer"><span style="font-size:13px;color:#111">Pro로 업그레이드</span><span style="font-size:12px;color:#9b59b6;font-weight:600">29,900원/월 →</span></div>
+    <div style="padding:10px;border:0.5px solid #e5e7eb;border-radius:8px;display:flex;justify-content:space-between;align-items:center;cursor:pointer"><span style="font-size:13px;color:#111">결제 수단 변경</span><span style="font-size:12px;color:#1a73e8">변경 →</span></div>
+    <div style="padding:10px;border:0.5px solid #fca5a5;border-radius:8px;display:flex;justify-content:space-between;align-items:center;cursor:pointer"><span style="font-size:13px;color:#dc2626">구독 해지</span><span style="font-size:12px;color:#dc2626">해지 →</span></div>
+  </div>`);
+}
+
+/* ═══════════════════════════════════════════════
+   6. 투자 DNA 진단
+═══════════════════════════════════════════════ */
+function renderDNAStart(){
+  ph(`
+  <div style="padding:24px 16px 0;text-align:center">
+    <div style="width:64px;height:64px;border-radius:16px;background:#e8f0fe;border:2px solid #1a73e8;display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 16px">◈</div>
+    <div style="font-size:18px;font-weight:700;color:#111;margin-bottom:8px">투자 DNA 진단</div>
+    <div style="font-size:13px;color:#666;line-height:1.7;margin-bottom:24px">내 거래 데이터 12개월을 자동 분석해 나만의 투자 스타일, 강점 섹터, 최적 보유기간을 진단합니다.</div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:24px">
+      ${[['◎ 스타일 분류','스윙/단타/장기/모멘텀/역발상 자동 판정'],['◎ 강점 섹터','과거 수익률 기반 적합 섹터 발굴'],['◎ 보유기간 분석','나에게 최적화된 매매 주기'],['◎ 취약점 진단','손실 패턴 자동 분석']].map(([t,d])=>`<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#f3f4f6;border-radius:8px;text-align:left"><div><div style="font-size:13px;font-weight:500;color:#111">${t}</div><div style="font-size:11px;color:#888;margin-top:1px">${d}</div></div></div>`).join('')}
+    </div>
+    <div style="padding:13px;background:#1a73e8;color:#fff;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer">진단 시작하기</div>
+    <div style="font-size:11px;color:#888;margin-top:8px">소요시간 약 30초 · 거래 데이터 자동 수집</div>
+  </div>
+  <div style="height:16px"></div>`);
+}
+
+function renderDNAStyle(){
+  ph(`
+  <div style="padding:14px 16px 0">
+    <div style="font-size:12px;color:#888;margin-bottom:4px">분석 완료 · 12개월 234건 거래</div>
+    <div style="font-size:16px;font-weight:700;color:#111">나의 투자 스타일</div>
+  </div>
+  <div class="p-card" style="border-color:#1a73e8;margin-top:8px">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+      <div style="width:48px;height:48px;border-radius:12px;background:#e8f0fe;border:1.5px solid #1a73e8;display:flex;align-items:center;justify-content:center;font-size:20px">〽</div>
+      <div><div style="font-size:18px;font-weight:700;color:#1a73e8">스윙 트레이더</div><div style="font-size:11px;color:#888;margin-top:1px">전체 고객 중 상위 31%</div></div>
+    </div>
+    <div class="stat2" style="padding:0">${statCard('평균 보유','8.3일','단타(3일↓) · 장기(30일+)','gry')}${statCard('거래 빈도','19.5건/월','적정 수준','gry')}</div>
+  </div>
+  ${sectionHdr('스타일별 매칭도')}
+  ${[['스윙','92%','#1a73e8'],['역발상','71%','#9b59b6'],['모멘텀','58%','#f59e0b'],['장기','34%','#16a34a'],['단타','21%','#888']].map(([nm,pct,col])=>`
+  <div class="p-row">
+    <span class="p-row-k">${nm}</span>
+    <div style="display:flex;align-items:center;gap:8px;flex:1;justify-content:flex-end">
+      <div style="width:80px"><div class="bar-track"><div class="bar-fill" style="width:${pct};background:${col}"></div></div></div>
+      <span style="font-size:12px;font-weight:600;color:${col};width:32px;text-align:right">${pct}</span>
+    </div>
+  </div>`).join('')}
+  <div style="height:16px"></div>`);
+}
+
+function renderDNASector(){
+  ph(`
+  ${sectionHdr('섹터별 수익률 적성')}
+  <div style="padding:0 16px;position:relative;height:180px"><canvas id="dnaChart" role="img" aria-label="섹터별 나의 수익률 적성">섹터 적성 차트.</canvas></div>
+  ${sectionHdr('강점 섹터 상위 3')}
+  ${[['1위','반도체','+14.2%','과거 18건 · 성공률 78%','#1a73e8'],['2위','바이오','+11.5%','과거 8건 · 성공률 75%','#16a34a'],['3위','소재','+8.8%','과거 6건 · 성공률 67%','#9b59b6']].map(([rank,nm,ret,sub,col])=>`
+  <div class="p-row">
+    <div style="display:flex;align-items:center;gap:8px"><div class="rank-badge" style="background:${col}22;color:${col}">${rank}</div><div><div style="font-size:13px;font-weight:500;color:#111">${nm}</div><div style="font-size:11px;color:#888">${sub}</div></div></div>
+    <span style="font-size:14px;font-weight:700;color:${col}">${ret}</span>
+  </div>`).join('')}
+  ${sectionHdr('주의 섹터')}
+  ${[['플랫폼','-3.2%','9건 중 3건만 수익'],['에너지','-1.8%','4건 중 1건만 수익']].map(([nm,ret,sub])=>`
+  <div class="p-row"><div><div style="font-size:13px;font-weight:500;color:#111">${nm}</div><div style="font-size:11px;color:#888">${sub}</div></div><span style="font-size:14px;font-weight:700;color:#dc2626">${ret}</span></div>`).join('')}
+  <div style="height:16px"></div>`);
+  mkChart('dnaChart',{type:'bar',data:{labels:['반도체','바이오','소재','자동차','2차전지','플랫폼','에너지'],datasets:[{data:[14.2,11.5,8.8,5.4,4.1,-3.2,-1.8],backgroundColor:['#1a73e8','#16a34a','#9b59b6','#f59e0b','#1abc9c','#dc2626','#888'],borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:9},color:'#888'},grid:{display:false}},y:{ticks:{font:{size:9},color:'#888',callback:v=>v+'%'},grid:{color:'rgba(0,0,0,.05)'}}}}});
+}
+
+function renderDNAResult(){
+  ph(`
+  <div style="padding:14px 16px 8px;text-align:center">
+    <div style="font-size:16px;font-weight:700;color:#111">나의 투자 DNA 진단서</div>
+    <div style="font-size:11px;color:#888;margin-top:2px">2024년 1월 16일 발행</div>
+  </div>
+  <div class="p-card" style="border-color:#1a73e8">
+    <div style="text-align:center;margin-bottom:12px">
+      <div style="font-size:22px;font-weight:700;color:#1a73e8">스윙 · 반도체 특화</div>
+      <div style="font-size:12px;color:#888;margin-top:2px">저점 매수 감각이 뛰어난 방어형 스윙 트레이더</div>
+    </div>
+    ${[['핵심 강점','저점 매수 타이밍 (상위 18%)'],['최적 보유기간','5~12일'],['강점 섹터','반도체, 바이오, 소재'],['개선 필요','손절 실행력 (현재 52%)'],['비슷한 고수 유형','이서연, 정도현 스타일']].map(([k,v])=>`<div class="p-row" style="border-color:#e8f0fe"><span class="p-row-k">${k}</span><span class="p-row-v" style="font-size:12px">${v}</span></div>`).join('')}
+  </div>
+  <div style="padding:0 16px;margin-top:8px">
+    <div style="padding:10px 12px;background:#f0fdf4;border-radius:10px;border:1px solid #86efac;margin-bottom:8px"><div style="font-size:12px;font-weight:600;color:#16a34a;margin-bottom:3px">추천 전략</div><div style="font-size:11px;color:#16a34a;line-height:1.6">반도체 섹터에서 역발상 접근. 하락장 저점에서 분할 매수하고 8~10일 보유 후 수익 실현하는 패턴이 가장 높은 적합도를 보입니다.</div></div>
+    <div style="padding:10px;background:#1a73e8;color:#fff;border-radius:8px;text-align:center;font-size:13px;font-weight:600;cursor:pointer">나와 비슷한 S등급 고수 찾기 →</div>
+  </div>
+  <div style="height:16px"></div>`);
+}
+
+/* ═══════════════════════════════════════════════
+   7. 히트맵
+═══════════════════════════════════════════════ */
+const HEAT_STOCKS=[
+  {nm:'삼성전자',cd:'005930',cnt:5,ret:+1.23,sz:3},
+  {nm:'SK하이닉스',cd:'000660',cnt:4,ret:+2.15,sz:2},
+  {nm:'LG에너지',cd:'373220',cnt:4,ret:+0.88,sz:2},
+  {nm:'셀트리온',cd:'068270',cnt:3,ret:+3.21,sz:2},
+  {nm:'현대차',cd:'005380',cnt:3,ret:-0.45,sz:2},
+  {nm:'삼성바이오',cd:'207940',cnt:3,ret:+1.55,sz:2},
+  {nm:'POSCO',cd:'005490',cnt:2,ret:+0.92,sz:1},
+  {nm:'NAVER',cd:'035420',cnt:2,ret:-1.12,sz:1},
+  {nm:'LG화학',cd:'051910',cnt:2,ret:+0.34,sz:1},
+  {nm:'기아',cd:'000270',cnt:2,ret:+1.88,sz:1},
+];
+const HCOLORS=['#E6F1FB','#85B7EB','#378ADD','#185FA5','#0C447C'];
+const HTCOLORS=['#0C447C','#0C447C','#042C53','#042C53','#042C53'];
+function renderHeatMap(){
+  const cells=HEAT_STOCKS.sort((a,b)=>b.cnt-a.cnt).map(s=>`
+    <div class="heat-cell" style="height:${s.sz===3?72:s.sz===2?58:46}px;background:${HCOLORS[Math.min(s.cnt-1,4)]};padding:8px">
+      <div style="font-size:${s.sz===3?13:12}px;font-weight:600;color:${HTCOLORS[Math.min(s.cnt-1,4)]}">${s.nm}</div>
+      <div style="font-size:10px;color:${HTCOLORS[Math.min(s.cnt-1,4)]};opacity:.7">${s.cd}</div>
+      ${s.sz>=2?`<div style="display:flex;justify-content:space-between;margin-top:3px"><span style="font-size:11px;font-weight:600;color:${s.ret>=0?'#27500A':'#791F1F'};background:rgba(255,255,255,.5);padding:1px 5px;border-radius:4px">${s.ret>=0?'+':''}${s.ret.toFixed(2)}%</span><span style="font-size:10px;color:${HTCOLORS[Math.min(s.cnt-1,4)]};font-weight:600">${s.cnt}명</span></div>`:''}
+    </div>`).join('');
+  ph(`
+  <div style="display:flex;gap:6px;padding:10px 16px 0;flex-wrap:wrap;align-items:center">
+    <span style="font-size:11px;font-weight:600;padding:4px 10px;border-radius:14px;border:1.5px solid #1a73e8;background:#e8f0fe;color:#1a73e8;cursor:pointer">오늘</span>
+    <span style="font-size:11px;padding:4px 10px;border-radius:14px;border:0.5px solid #e5e7eb;color:#888;cursor:pointer">3일</span>
+    <span style="font-size:11px;padding:4px 10px;border-radius:14px;border:0.5px solid #e5e7eb;color:#888;cursor:pointer">1주</span>
+    <span style="margin-left:auto;font-size:11px;color:#888">S+A등급 <b style="color:#111">13명</b></span>
+  </div>
+  <div style="display:flex;align-items:center;gap:6px;padding:6px 16px">
+    <span style="font-size:10px;color:#888">집중도</span>
+    ${HCOLORS.map(c=>`<div style="width:12px;height:12px;border-radius:2px;background:${c}"></div>`).join('')}
+    <span style="font-size:10px;color:#888">낮음 → 높음</span>
+  </div>
+  <div style="padding:0 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px">${cells}</div>
+  <div class="stat2" style="margin-top:8px">${statCard('오늘 공통 종목','8종목','2명 이상 동시 매수','gry')}${statCard('최다 집중','삼성전자','5명 동시 매수','grn')}</div>
+  <div style="height:16px"></div>`);
+}
+
+function renderHeatStock(){
+  ph(`
+  <div class="p-card" style="border:1.5px solid #1a73e8;margin-top:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <div><div style="font-size:11px;color:#888">005930 · 반도체 · 대형주</div><div style="font-size:20px;font-weight:700;color:#111;margin-top:2px">삼성전자</div></div>
+      <div style="text-align:right"><div style="font-size:18px;font-weight:700;color:#111">74,200원</div><div style="font-size:12px;color:#dc2626;margin-top:1px">+1.23% 오늘</div></div>
+    </div>
+    <div style="background:#f3f4f6;border-radius:8px;padding:8px 10px;margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:5px"><span style="font-size:11px;color:#888">고수 동의도</span><span style="font-size:12px;font-weight:600;color:#1a73e8">5 / 13명 (38%)</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:38%;background:#1a73e8"></div></div>
+      <div style="display:flex;gap:4px;margin-top:8px">
+        ${['이','정','김','박','최'].map(n=>`<div style="width:26px;height:26px;border-radius:50%;background:#FFF9C4;border:1.5px solid #FAC775;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:#633806">${n}</div>`).join('')}
+        <div style="width:26px;height:26px;border-radius:50%;background:#f3f4f6;border:0.5px solid #e5e7eb;display:flex;align-items:center;justify-content:center;font-size:10px;color:#888">+8</div>
+      </div>
+    </div>
+    <div class="stat2" style="padding:0">${statCard('고수 평균 체결','73,500원','','gry')}${statCard('현재 평균 수익','+0.95%','','grn')}${statCard('추천 진입가','74,400원','','gry')}${statCard('과거 성공률','3/3건','','grn')}</div>
+  </div>
+  ${sectionHdr('매수한 고수 목록')}
+  ${[['이','이서연','S','73,500원'],['정','정도현','S','73,200원'],['김','김민준','A','73,800원']].map(([i,nm,g,p])=>`
+  <div class="p-row">
+    <div style="display:flex;align-items:center;gap:8px"><div class="${g==='S'?'av av-s':'av av-a'}" style="width:30px;height:30px;font-size:11px">${i}</div><div><div style="font-size:13px;font-weight:500;color:#111">${nm}</div><div style="font-size:10px;color:#888">${g} · ${p} · 어제</div></div></div>
+    <span class="${g==='S'?'tag-s':'tag-a'}">${g}</span>
+  </div>`).join('')}
+  <div style="padding:12px 16px 16px"><div style="padding:11px;background:#dc2626;color:#fff;border-radius:10px;text-align:center;font-size:13px;font-weight:600;cursor:pointer">이 종목 추종 주문하기 →</div></div>`);
+}
+
+function renderHeatSector(){
+  ph(`
+  ${sectionHdr('섹터별 고수 관심도')}
+  <div style="padding:0 16px;position:relative;height:200px"><canvas id="heatSectorChart" role="img" aria-label="섹터별 관심도 막대">섹터 관심도.</canvas></div>
+  ${sectionHdr('자금 로테이션 신호')}
+  <div style="padding:0 16px;display:flex;flex-direction:column;gap:6px">
+    <div style="padding:10px 12px;background:#f0fdf4;border-radius:10px;border:1px solid #86efac"><div style="display:flex;justify-content:space-between"><span style="font-size:13px;font-weight:600;color:#16a34a">반도체 유입</span><span style="font-size:11px;font-weight:600;color:#16a34a">▲ +12%p</span></div><div style="font-size:11px;color:#16a34a;margin-top:2px;opacity:.85">삼성전자·SK하이닉스 집중. 3일간 급증.</div></div>
+    <div style="padding:10px 12px;background:#fef2f2;border-radius:10px;border:1px solid #fca5a5"><div style="display:flex;justify-content:space-between"><span style="font-size:13px;font-weight:600;color:#dc2626">플랫폼 유출</span><span style="font-size:11px;font-weight:600;color:#dc2626">▼ -8%p</span></div><div style="font-size:11px;color:#dc2626;margin-top:2px;opacity:.85">카카오·NAVER 매도 집중.</div></div>
+  </div>
+  ${sectionHdr('섹터별 평균 추종 성과')}
+  ${[['반도체','38건','+9.2%','grn'],['2차전지','21건','+7.8%','grn'],['바이오','15건','+5.1%','grn'],['플랫폼','12건','-1.4%','red'],['자동차','9건','+4.3%','grn']].map(([nm,cnt,ret,c])=>`<div class="p-row"><span class="p-row-k">${nm}</span><div style="display:flex;gap:10px;align-items:center"><span style="font-size:11px;color:#888">${cnt}</span><span class="p-row-v ${c}">${ret}</span></div></div>`).join('')}
+  <div style="height:16px"></div>`);
+  mkChart('heatSectorChart',{type:'bar',data:{labels:['반도체','2차전지','바이오','플랫폼','자동차','기타'],datasets:[{data:[38,21,15,12,9,5],backgroundColor:['#185FA5','#378ADD','#1D9E75','#E24B4A','#BA7517','#888780'],borderRadius:4}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:9},color:'#888',callback:v=>v+'%'},grid:{color:'rgba(0,0,0,.05)'},max:45},y:{ticks:{font:{size:10},color:'#888'},grid:{display:false}}}}});
+}
+
+function renderHeatSetting(){
+  ph(`
+  ${sectionHdr('히트맵 알림 조건')}
+  <div class="p-card">
+    <div style="font-size:12px;color:#666;margin-bottom:8px">최소 고수 동의 수</div>
+    <div style="display:flex;gap:6px">
+      ${[2,3,4,5].map((n,i)=>`<div onclick="setHeatCnt(${n})" id="hcn${n}" style="flex:1;padding:7px;text-align:center;border-radius:8px;font-size:12px;cursor:pointer;border:${i===0?'1.5px solid #1a73e8;background:#e8f0fe;color:#1a73e8;font-weight:700':'0.5px solid #e5e7eb;color:#888'}">${n}명+</div>`).join('')}
+    </div>
+  </div>
+  <div class="p-row"><div><div style="font-size:13px;color:#111">S등급 단독 알림</div><div style="font-size:11px;color:#888">S 1명만 매수해도</div></div><div id="ht0" class="toggle toggle-on" onclick="tog('ht0')"><div id="ht0_k" class="toggle-knob" style="left:18px"></div></div></div>
+  <div class="p-row"><div><div style="font-size:13px;color:#111">섹터 급변 알림</div><div style="font-size:11px;color:#888">±10%p 변화 시</div></div><div id="ht1" class="toggle toggle-on" onclick="tog('ht1')"><div id="ht1_k" class="toggle-knob" style="left:18px"></div></div></div>
+  <div class="p-row" style="border-bottom:none"><div><div style="font-size:13px;color:#111">관심 종목 집중 알림</div><div style="font-size:11px;color:#888">내 관심 종목 상위 진입</div></div><div id="ht2" class="toggle toggle-off" onclick="tog('ht2')"><div id="ht2_k" class="toggle-knob" style="left:2px"></div></div></div>
+  ${sectionHdr('관심 섹터')}
+  <div style="padding:0 16px 16px;display:flex;flex-wrap:wrap;gap:6px">
+    ${['반도체','2차전지','바이오','플랫폼','자동차','소재'].map((s,i)=>`<div onclick="this.style.background=this.style.background==='rgb(232,240,254)'?'#fff':'#e8f0fe';this.style.borderColor=this.style.borderColor==='rgb(26,115,232)'?'#e5e7eb':'#1a73e8';this.style.color=this.style.color==='rgb(26,115,232)'?'#888':'#1a73e8'" style="font-size:11px;font-weight:600;padding:4px 10px;border-radius:14px;cursor:pointer;border:${i<3?'1.5px solid #1a73e8':'0.5px solid #e5e7eb'};background:${i<3?'#e8f0fe':'#fff'};color:${i<3?'#1a73e8':'#888'}">${s}</div>`).join('')}
+  </div>`);
+  window.setHeatCnt=function(n){
+    [2,3,4,5].forEach(k=>{const el=document.getElementById('hcn'+k);if(el){if(k===n){el.style.border='1.5px solid #1a73e8';el.style.background='#e8f0fe';el.style.color='#1a73e8';el.style.fontWeight='700';}else{el.style.border='0.5px solid #e5e7eb';el.style.background='#fff';el.style.color='#888';el.style.fontWeight='400';}}});
+  };
+}
+
+/* ═══════════════════════════════════════════════
+   8. 손절 습관 코치
+═══════════════════════════════════════════════ */
+function renderStopLossHome(){
+  ph(`
+  <div class="p-card" style="border:1.5px solid #dc2626;margin-top:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <div><div style="font-size:11px;color:#888">내 손절 실행률</div><div style="font-size:28px;font-weight:700;color:#dc2626;margin-top:2px">52%</div><div style="font-size:11px;color:#dc2626;margin-top:1px">S등급 기준(92%)보다 낮음</div></div>
+      <div style="text-align:right"><div style="font-size:11px;color:#888">하위</div><div style="font-size:24px;font-weight:700;color:#dc2626">38%</div><div style="font-size:11px;color:#888">전체 고객 대비</div></div>
+    </div>
+    <div class="bar-track" style="height:8px"><div class="bar-fill" style="width:52%;background:#dc2626;height:100%"></div></div>
+    <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:10px;color:#888"><span>0%</span><span style="color:#dc2626">나 52%</span><span style="color:#16a34a">S등급 92%</span><span>100%</span></div>
+  </div>
+  ${sectionHdr('이달 손절 미실행 사례')}
+  ${[
+    {stock:'카카오',dt:'1/5',loss:'-8.4%',waiting:'-3.2%',note:'-5% 도달 후 미실행 → 손실 확대'},
+    {stock:'NAVER',dt:'12/22',loss:'-11.2%',waiting:'-5.1%',note:'-5% 도달 후 미실행 → 추가 하락'},
+    {stock:'에코프로',dt:'12/15',loss:'-6.8%',waiting:'-2.1%',note:'-5% 도달 후 1주 보유'},
+  ].map(r=>`
+  <div class="p-row">
+    <div><div style="font-size:13px;font-weight:500;color:#111">${r.stock}</div><div style="font-size:11px;color:#888;margin-top:1px">${r.dt} · ${r.note}</div></div>
+    <div style="text-align:right"><div style="font-size:13px;font-weight:700;color:#dc2626">${r.loss}</div><div style="font-size:10px;color:#888">손절 시 ${r.waiting}</div></div>
+  </div>`).join('')}
+  <div style="margin:8px 16px 16px;padding:10px 12px;background:#fffbeb;border-radius:8px;border:1px solid #fcd34d"><div style="font-size:11px;color:#854F0B;line-height:1.6">손절 미실행으로 추가 손실 합계: <b>-18.4%p</b> 초과 손실 발생. 즉시 실행 시 약 <b>+12%p 손실 절감</b> 가능.</div></div>`);
+}
+
+function renderStopLossCmp(){
+  ph(`
+  ${sectionHdr('S등급 고수와 비교')}
+  <div class="stat2">${statCard('내 손절 실행률','52%','S등급 92%','red')}${statCard('내 평균 손실','-8.2%','S등급 -3.1%','red')}${statCard('내 손익비','1.82','S등급 4.2','amb')}${statCard('내 MDD','-14.2%','S등급 -6.5%','red')}</div>
+  <div class="p-card" style="margin-top:4px">
+    <div style="font-size:12px;color:#888;margin-bottom:8px">손절 실행률 개선 시 예상 효과</div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+      <span style="font-size:11px;color:#888;width:60px">52% 현재</span>
+      <div style="flex:1"><div class="bar-track"><div class="bar-fill" style="width:52%;background:#dc2626"></div></div></div>
+      <span style="font-size:11px;font-weight:600;color:#dc2626">+18.4%</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+      <span style="font-size:11px;color:#888;width:60px">70% 목표</span>
+      <div style="flex:1"><div class="bar-track"><div class="bar-fill" style="width:70%;background:#f59e0b"></div></div></div>
+      <span style="font-size:11px;font-weight:600;color:#f59e0b">+24.1%</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span style="font-size:11px;color:#888;width:60px">92% S등급</span>
+      <div style="flex:1"><div class="bar-track"><div class="bar-fill" style="width:92%;background:#16a34a"></div></div></div>
+      <span style="font-size:11px;font-weight:600;color:#16a34a">+38.2%</span>
+    </div>
+  </div>
+  ${sectionHdr('S등급의 손절 패턴')}
+  <div style="padding:0 16px 16px;display:flex;flex-direction:column;gap:6px">
+    <div style="padding:10px 12px;background:#f0fdf4;border-radius:8px;border:0.5px solid #86efac;font-size:12px;color:#16a34a;line-height:1.6">이서연(S): <b>-4.8%</b> 도달 시 95% 확률로 당일 즉시 매도. "기준을 정해두고 감정 없이 실행"</div>
+    <div style="padding:10px 12px;background:#f0fdf4;border-radius:8px;border:0.5px solid #86efac;font-size:12px;color:#16a34a;line-height:1.6">정도현(S): 매수 시점에 손절가를 미리 지정 주문 등록. 판단 개입 차단.</div>
+  </div>`);
+}
+
+function renderStopLossMission(){
+  ph(`
+  ${sectionHdr('손절 훈련 미션')}
+  <div class="mission-card" style="border-color:#dc2626">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <div style="font-size:13px;font-weight:600;color:#111">이번 주 손절 미션</div>
+      <span style="font-size:10px;padding:2px 7px;border-radius:8px;background:#fef2f2;color:#dc2626;font-weight:600">진행 중</span>
+    </div>
+    <div style="font-size:12px;color:#555;line-height:1.6;margin-bottom:8px">-5% 기준 도달 시 24시간 이내 실행. 이번 주 2건 발생 → 1건 실행 (50%)</div>
+    <div class="bar-track"><div class="bar-fill" style="width:50%;background:#dc2626"></div></div>
+    <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:10px;color:#888"><span>0건</span><span>1/2건</span><span>2건 목표</span></div>
+  </div>
+  <div class="mission-card" style="border-color:#f59e0b;margin-top:4px">
+    <div style="font-size:13px;font-weight:600;color:#111;margin-bottom:6px">사전 손절 주문 등록 훈련</div>
+    <div style="font-size:12px;color:#555;line-height:1.6">매수 직후 손절가 지정 주문 등록. 이번 달 5건 등록 완료 / 목표 10건</div>
+    <div class="bar-track" style="margin-top:8px"><div class="bar-fill" style="width:50%;background:#f59e0b"></div></div>
+  </div>
+  ${sectionHdr('손절 실행 시 예상 효과')}
+  <div class="p-card">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+      <span style="font-size:11px;color:#888;width:40px">현재</span>
+      <div style="flex:1"><div class="bar-track"><div class="bar-fill" style="width:52%;background:#dc2626"></div></div></div>
+      <span style="font-size:11px;font-weight:600;color:#dc2626">52%</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="font-size:11px;color:#888;width:40px">목표</span>
+      <div style="flex:1"><div class="bar-track"><div class="bar-fill" style="width:85%;background:#16a34a"></div></div></div>
+      <span style="font-size:11px;font-weight:600;color:#16a34a">85%</span>
+    </div>
+    <div style="margin-top:10px;padding:8px 10px;background:#f0fdf4;border-radius:8px;font-size:11px;color:#16a34a">달성 시: 리스크 점수 +4.2점, 연 수익률 +8%p, 등급 A→S 승격 예상</div>
+  </div>
+  <div style="height:16px"></div>`);
+}
+
+/* ═══════════════════════════════════════════════
+   9. 하락장 방어 전략
+═══════════════════════════════════════════════ */
+function renderBearHome(){
+  ph(`
+  <div class="p-card" style="border:1.5px solid #dc2626;margin-top:12px;background:#fef2f2">
+    <div style="font-size:11px;color:#dc2626;margin-bottom:4px">현재 시장 국면</div>
+    <div style="font-size:22px;font-weight:700;color:#dc2626;margin-bottom:8px">하락장 진입 (D+3)</div>
+    <div class="stat2" style="padding:0">${statCard('S등급 평균 비중','현금 65%','방어 포지션','gry')}${statCard('권장 비중 축소','30~50%','포트폴리오','gry')}</div>
+  </div>
+  ${sectionHdr('내 현재 포지션 진단')}
+  ${[['현재 주식 비중','82%','위험','권장 50% 이하','red'],['현금 비중','18%','부족','권장 50% 이상','red'],['보유 종목 수','12종목','많음','권장 5종목 이하','amb']].map(([k,v,lbl,guide,c])=>`
+  <div class="p-row"><div><div style="font-size:13px;color:#111">${k}</div><div style="font-size:11px;color:#888">${guide}</div></div><div style="text-align:right"><div style="font-size:14px;font-weight:700;color:#${c==='red'?'dc2626':'f59e0b'}">${v}</div><div style="font-size:10px;padding:1px 6px;border-radius:6px;background:#${c==='red'?'fef2f2':'fffbeb'};color:#${c==='red'?'dc2626':'854F0B'};font-weight:600">${lbl}</div></div></div>`).join('')}
+  ${sectionHdr('즉시 실행 권고')}
+  <div style="padding:0 16px 16px;display:flex;flex-direction:column;gap:6px">
+    <div style="padding:10px 12px;background:#fef2f2;border-radius:8px;border:1px solid #fca5a5"><div style="font-size:12px;font-weight:600;color:#dc2626;margin-bottom:2px">1. 수익 종목 50% 매도 (이익 실현)</div><div style="font-size:11px;color:#dc2626">현재 +5% 이상 수익 종목 3개 → 절반 매도 권고</div></div>
+    <div style="padding:10px 12px;background:#fffbeb;border-radius:8px;border:1px solid #fcd34d"><div style="font-size:12px;font-weight:600;color:#854F0B;margin-bottom:2px">2. 손절 기준 20% 강화</div><div style="font-size:11px;color:#854F0B">평소 -5% → 하락장 -4%로 타이트하게 조정</div></div>
+    <div style="padding:10px 12px;background:#f0fdf4;border-radius:8px;border:1px solid #86efac"><div style="font-size:12px;font-weight:600;color:#16a34a;margin-bottom:2px">3. 역발상 고수 추종 유지</div><div style="font-size:11px;color:#16a34a">하락장 수익 +25% 이서연, 정도현 신호 계속 추종</div></div>
+  </div>`);
+}
+
+function renderBearStrategy(){
+  ph(`
+  ${sectionHdr('S등급 하락장 공통 전략')}
+  <div style="padding:0 16px;display:flex;flex-direction:column;gap:8px">
+    ${[
+      {rank:1,title:'현금 비중 60~70% 유지',desc:'하락장 진입 후 즉시 비중 축소. 낙폭 과대 시 역매수 여력 확보.',col:'#1a73e8'},
+      {rank:2,title:'역발상 종목 2~3개 소량 편입',desc:'고수들이 하락장에서 주목하는 종목 패턴: 실적 대비 낙폭 과대 대형주.',col:'#9b59b6'},
+      {rank:3,title:'손절 기준 강화',desc:'평소보다 20~30% 타이트하게 운용. 손실 확대 방지가 최우선.',col:'#dc2626'},
+      {rank:4,title:'추종 신호 기준 상향',desc:'A등급 공통 2명+ → 3명+ 이상만 추종. 확신도 높은 신호만 실행.',col:'#f59e0b'},
+    ].map(s=>`<div style="display:flex;gap:10px;padding:10px 12px;background:#f3f4f6;border-radius:10px"><div style="width:24px;height:24px;border-radius:6px;background:${s.col};color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0">${s.rank}</div><div><div style="font-size:13px;font-weight:600;color:#111;margin-bottom:2px">${s.title}</div><div style="font-size:11px;color:#666;line-height:1.5">${s.desc}</div></div></div>`).join('')}
+  </div>
+  ${sectionHdr('이서연(S) 하락장 실적')}
+  <div class="stat2">${statCard('하락장 평균 수익','+5.2%','시장 -7.2% 대비','grn')}${statCard('하락장 현금 비중','평균 68%','최대 방어','gry')}</div>
+  <div style="height:16px"></div>`);
+}
+
+function renderBearStock(){
+  ph(`
+  ${sectionHdr('하락장 방어 추천 종목')}
+  <div style="padding:0 16px;display:flex;flex-direction:column;gap:6px">
+    ${[
+      {nm:'삼성전자',reason:'낙폭 과대 · PBR 1.1배 역대 저점 근접',cnt:'S등급 3명 보유',ret:'-12.3%',buy:'73,000'},
+      {nm:'POSCO홀딩스',reason:'소재 섹터 방어주 특성 · 배당 5.2%',cnt:'S등급 2명 보유',ret:'-8.1%',buy:'420,000'},
+      {nm:'현대차',reason:'실적 견조 · PER 4.2배 저평가',cnt:'A등급 3명 공통',ret:'-9.5%',buy:'185,000'},
+    ].map(s=>`<div style="padding:12px;background:#fff;border-radius:10px;border:0.5px solid #e5e7eb">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <div style="font-size:14px;font-weight:600;color:#111">${s.nm}</div>
+        <span style="font-size:12px;font-weight:700;color:#dc2626">${s.ret} 낙폭</span>
+      </div>
+      <div style="font-size:11px;color:#666;line-height:1.5;margin-bottom:8px">${s.reason}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span style="font-size:11px;color:#1a73e8;font-weight:600">${s.cnt}</span>
+        <div style="padding:5px 10px;background:#1a73e8;color:#fff;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer">추종 신호 보기</div>
+      </div>
+    </div>`).join('')}
+  </div>
+  <div style="height:16px"></div>`);
+}
+
+/* ═══════════════════════════════════════════════
+   10. 등급 성장 챌린지
+═══════════════════════════════════════════════ */
+function renderGradeHome(){
+  ph(`
+  <div class="p-card" style="border-color:#1a73e8;margin-top:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div style="text-align:center"><div style="font-size:11px;color:#888">현재</div><div style="font-size:28px;font-weight:700;color:#1a73e8;margin-top:2px">A</div></div>
+      <div style="font-size:24px;color:#ccc">→</div>
+      <div style="text-align:center"><div style="font-size:11px;color:#888">목표</div><div style="font-size:28px;font-weight:700;color:#f59e0b;margin-top:2px">S</div></div>
+      <div style="text-align:right"><div style="font-size:11px;color:#888">예상 기간</div><div style="font-size:16px;font-weight:700;color:#1a73e8;margin-top:2px">2개월</div></div>
+    </div>
+    <div style="font-size:11px;color:#888;margin-bottom:5px">승격까지 필요 점수 +6.8점</div>
+    <div class="bar-track" style="height:8px"><div class="bar-fill" style="width:78.2%;background:#1a73e8;height:100%"></div></div>
+    <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:10px;color:#888"><span>A(70)</span><span style="color:#1a73e8">나 78.2</span><span>S(85)</span></div>
+  </div>
+  ${sectionHdr('월별 등급 추이')}
+  <div style="padding:0 16px;display:flex;gap:6px;align-items:flex-end;height:60px;margin-bottom:8px">
+    ${[['8월','W',61],['9월','W',64],['10월','A',68],['11월','A',68],['12월','A',76],['1월','A',78]].map(([m,g,s])=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><div style="font-size:9px;color:${g==='S'?'#f59e0b':g==='A'?'#1a73e8':'#888'};font-weight:700">${g}</div><div style="width:100%;background:${g==='S'?'#f59e0b':g==='A'?'#1a73e8':'#888'};border-radius:3px 3px 0 0;height:${Math.round(s/78*40)}px;opacity:${m==='1월'?1:.55}"></div><div style="font-size:9px;color:#888">${m}</div></div>`).join('')}
+  </div>
+  ${sectionHdr('달성 조건')}
+  ${[['손절 실행률','52% → 85%','#dc2626','리스크 +4.2점'],['손익비','1.82 → 2.5','#f59e0b','리스크 +1.5점'],['샤프 비율','1.82 → 2.2','#1a73e8','수익성 +1.1점']].map(([k,val,col,eff])=>`
+  <div class="p-row"><div><div style="font-size:13px;color:#111">${k}</div><div style="font-size:11px;color:${col};margin-top:1px">${val}</div></div><span style="font-size:11px;font-weight:600;color:${col}">${eff}</span></div>`).join('')}
+  <div style="height:16px"></div>`);
+}
+
+function renderGradeMission(){
+  ph(`
+  ${sectionHdr('이달 챌린지 미션 (3/5 완료)')}
+  <div class="p-card" style="margin-top:4px">
+    <div class="bar-track" style="height:8px;margin-bottom:6px"><div class="bar-fill" style="width:60%;background:#1a73e8;height:100%"></div></div>
+    <div style="display:flex;justify-content:space-between;font-size:11px;color:#888"><span>0/5</span><span style="color:#1a73e8;font-weight:600">3/5 완료</span><span>5/5</span></div>
+  </div>
+  ${[
+    {done:true,title:'손절 2건 즉시 실행',pts:'+2.1점',col:'#16a34a'},
+    {done:true,title:'분할 매도 3건 실행',pts:'+0.8점',col:'#16a34a'},
+    {done:true,title:'5일 연속 리포트 확인',pts:'+0.3점',col:'#16a34a'},
+    {done:false,title:'손절 3건 추가 실행',pts:'+1.5점',col:'#dc2626'},
+    {done:false,title:'신규 섹터 1개 편입',pts:'+0.8점',col:'#888'},
+  ].map(m=>`
+  <div class="mission-card" style="border-color:${m.done?'#86efac':m.col==='#dc2626'?'#fca5a5':'#e5e7eb'}">
+    <div style="display:flex;align-items:center;gap:8px">
+      <div style="width:20px;height:20px;border-radius:50%;background:${m.done?'#16a34a':'#f3f4f6'};border:1.5px solid ${m.done?'#16a34a':'#d1d5db'};display:flex;align-items:center;justify-content:center;font-size:11px;color:${m.done?'#fff':'#888'};flex-shrink:0">${m.done?'✓':''}</div>
+      <div style="flex:1"><div style="font-size:13px;font-weight:500;color:${m.done?'#888':'#111'};text-decoration:${m.done?'line-through':'none'}">${m.title}</div></div>
+      <span style="font-size:11px;font-weight:600;color:${m.done?'#16a34a':m.col}">${m.pts}</span>
+    </div>
+  </div>`).join('')}
+  <div style="height:16px"></div>`);
+}
+
+function renderGradeHistory(){
+  ph(`
+  ${sectionHdr('등급 변동 전체 이력')}
+  ${[
+    {ym:'2024-01',g:'A',s:78.2,chg:'→',pt:'+2.4'},
+    {ym:'2023-12',g:'A',s:75.8,chg:'→',pt:'+7.4'},
+    {ym:'2023-11',g:'A',s:68.4,chg:'↑',pt:'+4.2'},
+    {ym:'2023-10',g:'W',s:64.2,chg:'→',pt:'+3.1'},
+    {ym:'2023-09',g:'W',s:61.1,chg:'→',pt:'+0.8'},
+    {ym:'2023-08',g:'W',s:60.3,chg:'-',pt:'기준일'},
+  ].map(h=>`
+  <div class="p-row">
+    <div style="display:flex;align-items:center;gap:8px">
+      <div style="font-size:12px;color:#888;width:56px">${h.ym}</div>
+      <div style="width:28px;height:28px;border-radius:6px;background:${h.g==='S'?'#FFF9C4':h.g==='A'?'#E3F2FD':'#f3f4f6'};display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:${h.g==='S'?'#633806':h.g==='A'?'#0C447C':'#888'}">${h.g}</div>
+      <div style="font-size:12px;color:#888">${h.s}점</div>
+    </div>
+    <div style="text-align:right">
+      <div style="font-size:14px;font-weight:700;color:${h.chg==='↑'?'#16a34a':h.chg==='↓'?'#dc2626':'#888'}">${h.chg}</div>
+      <div style="font-size:11px;color:#888">${h.pt}</div>
+    </div>
+  </div>`).join('')}
+  <div style="height:16px"></div>`);
+}
+
+/* ═══════════════════════════════════════════════
+   11. 추종 성과 검증
+═══════════════════════════════════════════════ */
+function renderPerfSummary(){
+  ph(`
+  <div class="p-card" style="border-color:#1a73e8;margin-top:12px">
+    <div style="font-size:14px;font-weight:700;color:#111;margin-bottom:10px">추종 성과 요약 · 2024년 1월</div>
+    <div class="stat2" style="padding:0">${statCard('추종 성공률','74%','5일 수익 >0 기준','grn')}${statCard('평균 추종 수익','+7.3%','건당 실현 수익','grn')}${statCard('시장 초과 수익','+5.1%','vs KOSPI 동기간','grn')}${statCard('추종 괴리율','-1.8%','고수 대비 차이','red')}</div>
+  </div>
+  ${sectionHdr('기간별 성과')}
+  <div style="padding:0 16px;position:relative;height:140px"><canvas id="perfChart" role="img" aria-label="기간별 추종 성과">추종 성과 차트.</canvas></div>
+  <div style="padding:0 16px;display:flex;gap:10px;margin-top:6px;margin-bottom:8px">
+    <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:#888"><span style="width:14px;height:3px;background:#1a73e8;display:inline-block;border-radius:2px"></span>내 추종</span>
+    <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:#888"><span style="width:14px;height:3px;background:#f59e0b;display:inline-block;border-radius:2px"></span>고수 수익</span>
+    <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:#888"><span style="width:14px;height:3px;background:#888;display:inline-block;border-radius:2px;border-right:3px solid transparent;outline:1px dashed #888;outline-offset:-1px"></span>KOSPI</span>
+  </div>
+  ${rowItem('총 추종 건수','23건','')}${rowItem('수익 건수','17건 (74%)','grn')}${rowItem('손실 건수','6건 (26%)','red')}${rowItem('평균 보유 기간','8.3일','')}
+  <div style="height:16px"></div>`);
+  mkChart('perfChart',{type:'line',data:{labels:['10월','11월','12월','1월'],datasets:[{label:'내 추종',data:[3.2,8.1,12.4,18.4],borderColor:'#1a73e8',backgroundColor:'transparent',borderWidth:2,pointRadius:3,tension:.3},{label:'고수 수익',data:[5.8,14.2,18.9,26.1],borderColor:'#f59e0b',backgroundColor:'transparent',borderWidth:2,pointRadius:3,tension:.3,borderDash:[4,3]},{label:'KOSPI',data:[1.2,3.5,5.8,7.2],borderColor:'#888',backgroundColor:'transparent',borderWidth:1.5,pointRadius:2,tension:.3,borderDash:[2,2]}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:9},color:'#888'},grid:{color:'rgba(0,0,0,.05)'}},y:{ticks:{font:{size:9},color:'#888',callback:v=>v+'%'},grid:{color:'rgba(0,0,0,.05)'}}}}});
+}
+
+function renderPerfList(){
+  ph(`
+  ${sectionHdr('건별 추종 내역')}
+  ${[
+    {stock:'삼성전자',dt:'01/08',expert:'이서연',entry:'74,100',exit:'79,500',ret:'+7.3%',mkt:'+1.2%',s:true},
+    {stock:'LG에너지솔루션',dt:'01/03',expert:'이서연',entry:'395,500',exit:'418,200',ret:'+5.8%',mkt:'+0.8%',s:true},
+    {stock:'SK하이닉스',dt:'12/28',expert:'공통2',entry:'138,900',exit:'152,400',ret:'+9.7%',mkt:'+2.1%',s:true},
+    {stock:'셀트리온',dt:'12/22',expert:'이서연',entry:'184,200',exit:'180,300',ret:'-2.1%',mkt:'-1.5%',s:false},
+    {stock:'카카오',dt:'12/15',expert:'공통3',entry:'53,200',exit:'58,100',ret:'+9.2%',mkt:'+3.2%',s:true},
+  ].map(r=>`
+  <div class="p-row">
+    <div><div style="font-size:13px;font-weight:500;color:#111">${r.stock}</div><div style="font-size:11px;color:#888;margin-top:1px">${r.dt} · ${r.expert}</div><div style="font-size:10px;color:#888">진입 ${r.entry} → ${r.exit}</div></div>
+    <div style="text-align:right"><div style="font-size:14px;font-weight:700;color:${r.s?'#16a34a':'#dc2626'}">${r.ret}</div><div style="font-size:10px;color:#888">초과 ${r.s?'+':''} ${(parseFloat(r.ret)-parseFloat(r.mkt)).toFixed(1)}%</div></div>
+  </div>`).join('')}
+  <div style="height:16px"></div>`);
+}
+
+function renderPerfExcess(){
+  ph(`
+  ${sectionHdr('초과 수익 분석')}
+  <div class="stat2">${statCard('평균 초과 수익','+5.1%','vs KOSPI 동기간','grn')}${statCard('초과 수익 달성률','78%','23건 중 18건','grn')}</div>
+  <div style="padding:0 16px;position:relative;height:150px;margin-top:8px"><canvas id="excessChart" role="img" aria-label="건별 초과 수익 분포">초과수익 분포.</canvas></div>
+  ${sectionHdr('고수별 추종 성과')}
+  ${[
+    {nm:'이서연',grade:'S',건수:'18건',ret:'+8.2%',excess:'+5.9%'},
+    {nm:'공통(A등급)',grade:'A',건수:'5건',ret:'+4.1%',excess:'+2.8%'},
+  ].map(r=>`
+  <div class="p-row">
+    <div style="display:flex;align-items:center;gap:8px"><div class="${r.grade==='S'?'av av-s':'av av-a'}" style="width:30px;height:30px;font-size:11px">${r.nm[0]}</div><div><div style="font-size:13px;font-weight:500;color:#111">${r.nm} <span class="${r.grade==='S'?'tag-s':'tag-a'}">${r.grade}</span></div><div style="font-size:11px;color:#888">${r.건수}</div></div></div>
+    <div style="text-align:right"><div style="font-size:13px;font-weight:700;color:#16a34a">${r.ret}</div><div style="font-size:11px;color:#888">초과 ${r.excess}</div></div>
+  </div>`).join('')}
+  ${sectionHdr('추종 괴리 원인')}
+  ${[['진입가 슬리피지','평균 +0.3%p','시가 매수 시 발생'],['매도 타이밍 차이','평균 -1.2%p','고수보다 빠른 매도'],['선택적 미추종','0.3%p','신호 무시 건수']].map(([k,v,d])=>`<div class="p-row"><div><div style="font-size:13px;color:#111">${k}</div><div style="font-size:11px;color:#888">${d}</div></div><span class="p-row-v ${v.startsWith('+')?'red':'amb'}">${v}</span></div>`).join('')}
+  <div style="height:16px"></div>`);
+  mkChart('excessChart',{type:'bar',data:{labels:['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월','1월'],datasets:[{data:[3.2,-0.8,5.6,2.1,4.8,6.2,-1.2,3.5,7.1,4.4,5.8,3.9,5.1],backgroundColor:(ctx)=>ctx.parsed.y>=0?'#1a73e8':'#dc2626',borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:9},color:'#888'},grid:{display:false}},y:{ticks:{font:{size:9},color:'#888',callback:v=>v+'%'},grid:{color:'rgba(0,0,0,.05)'}}}}});
+}
+
+/* ═══════════════════════════════════════════════
+   12. 섹터 순환 신호
+═══════════════════════════════════════════════ */
+function renderSectorBoard(){
+  ph(`
+  <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:12px 16px 0">
+    <div style="background:#f0fdf4;border-radius:8px;padding:10px 12px;border:1px solid #86efac"><div style="font-size:10px;color:#16a34a">현재 유입 섹터</div><div style="font-size:18px;font-weight:700;color:#16a34a;margin-top:2px">반도체</div><div style="font-size:11px;color:#16a34a;margin-top:1px">▲ +14.2%p 3일</div></div>
+    <div style="background:#fef2f2;border-radius:8px;padding:10px 12px;border:1px solid #fca5a5"><div style="font-size:10px;color:#dc2626">현재 유출 섹터</div><div style="font-size:18px;font-weight:700;color:#dc2626;margin-top:2px">플랫폼</div><div style="font-size:11px;color:#dc2626;margin-top:1px">▼ -9.8%p 3일</div></div>
+  </div>
+  ${sectionHdr('섹터 자금 흐름 (8주)')}
+  <div style="padding:0 16px;position:relative;height:120px"><canvas id="secRotChart" role="img" aria-label="섹터 순환 8주 차트">섹터 순환 추이.</canvas></div>
+  <div style="padding:4px 16px;display:flex;flex-wrap:wrap;gap:10px;margin-bottom:6px">
+    ${[['반도체','#185FA5'],['2차전지','#1D9E75'],['플랫폼','#E24B4A'],['바이오','#BA7517']].map(([nm,col])=>`<span style="display:flex;align-items:center;gap:4px;font-size:11px;color:#888"><span style="width:16px;height:3px;background:${col};display:inline-block;border-radius:2px"></span>${nm}</span>`).join('')}
+  </div>
+  ${sectionHdr('신호 강도')}
+  ${[['반도체',+14.2,'강한 유입'],['바이오',+5.1,'관심'],['2차전지',-2.3,'중립'],['플랫폼',-9.8,'강한 유출']].map(([nm,v,lbl])=>`
+  <div style="display:flex;align-items:center;gap:6px;padding:6px 16px;border-bottom:0.5px solid #f0f0f0">
+    <span style="font-size:12px;color:#888;width:50px">${nm}</span>
+    <div style="flex:1;height:16px;background:#f3f4f6;border-radius:8px;overflow:hidden;position:relative">
+      <div style="position:absolute;${v>=0?'left:50%':'right:50%'};top:0;height:100%;width:${Math.abs(v)/20*50}%;background:${v>=0?'#185FA5':'#E24B4A'};border-radius:${v>=0?'0 8px 8px 0':'8px 0 0 8px'}"></div>
+    </div>
+    <span style="font-size:10px;font-weight:600;color:${v>=0?'#16a34a':'#dc2626'};width:36px;text-align:right">${v>0?'+':''}${v}%p</span>
+    <span style="font-size:10px;padding:1px 5px;border-radius:6px;background:${v>5?'#f0fdf4':v<-5?'#fef2f2':'#f3f4f6'};color:${v>5?'#16a34a':v<-5?'#dc2626':'#888'}">${lbl}</span>
+  </div>`).join('')}
+  <div style="height:16px"></div>`);
+  const wks=['8주','7주','6주','5주','4주','3주','2주','1주','오늘'];
+  mkChart('secRotChart',{type:'line',data:{labels:wks,datasets:[{label:'반도체',data:[22,20,19,21,23,28,35,42,48],borderColor:'#185FA5',backgroundColor:'transparent',borderWidth:2,pointRadius:1,tension:.3},{label:'2차전지',data:[28,29,27,26,25,24,22,21,20],borderColor:'#1D9E75',backgroundColor:'transparent',borderWidth:2,pointRadius:1,tension:.3},{label:'플랫폼',data:[20,22,23,22,20,17,14,12,11],borderColor:'#E24B4A',backgroundColor:'transparent',borderWidth:2,pointRadius:1,tension:.3,borderDash:[4,3]},{label:'바이오',data:[10,9,11,12,11,12,14,15,16],borderColor:'#BA7517',backgroundColor:'transparent',borderWidth:2,pointRadius:1,tension:.3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:9},color:'#888'},grid:{color:'rgba(0,0,0,.05)'}},y:{ticks:{font:{size:9},color:'#888',callback:v=>v+'%'},grid:{color:'rgba(0,0,0,.05)'},min:0,max:60}}}});
+}
+
+function renderSectorSignal(){
+  ph(`
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px 6px">
+    <div><div style="font-size:12px;color:#888">2024년 1월 16일</div><div style="font-size:14px;font-weight:700;color:#111;margin-top:2px">순환 신호 <span style="color:#1a73e8">3건</span></div></div>
+    <span style="font-size:10px;padding:4px 8px;background:#f0fdf4;color:#16a34a;border-radius:6px;font-weight:600;border:1px solid #86efac">신규 유입</span>
+  </div>
+  <div class="signal-card" style="border:1.5px solid #16a34a">
+    <div class="signal-hdr" style="background:#f0fdf4"><div><div style="font-size:10px;color:#16a34a">강한 유입 · 반도체</div><div style="font-size:16px;font-weight:700;color:#16a34a;margin-top:1px">매수 진입 추천</div></div><div style="font-size:20px;font-weight:700;color:#16a34a">+14.2%p</div></div>
+    <div class="signal-body">
+      <div class="stat2" style="padding:0;margin-bottom:8px">${statCard('신호 강도','매우 강함','','grn')}${statCard('고수 참여','8/13명','61%','grn')}${statCard('과거 성공률','78%','','grn')}${statCard('평균 지속','3.2주','','gry')}</div>
+      <div style="font-size:12px;color:#555;line-height:1.5;margin-bottom:8px">추천 종목: 삼성전자, SK하이닉스 (고수 공통 매수 확인)</div>
+      <div style="padding:9px;background:#16a34a;color:#fff;border-radius:8px;text-align:center;font-size:12px;font-weight:600;cursor:pointer">섹터 상세 보기 →</div>
+    </div>
+  </div>
+  <div class="signal-card" style="border:1.5px solid #dc2626;margin-top:8px">
+    <div class="signal-hdr" style="background:#fef2f2"><div><div style="font-size:10px;color:#dc2626">유출 경고 · 플랫폼</div><div style="font-size:15px;font-weight:700;color:#dc2626;margin-top:1px">비중 축소 권고</div></div><div style="font-size:18px;font-weight:700;color:#dc2626">-9.8%p</div></div>
+    <div class="signal-body"><div style="font-size:12px;color:#555;line-height:1.5">카카오·NAVER 매도 집중. 보유 중이라면 비중 축소 검토.</div></div>
+  </div>
+  <div style="height:16px"></div>`);
+}
+
+function renderSectorDetail(){
+  let sel=0;
+  const SD=[
+    {nm:'반도체',s:'강한 유입',col:'#16a34a',bg:'#f0fdf4',stocks:['삼성전자','SK하이닉스','한미반도체'],ret:'+11.2%',exp:'상승장 초반 선행 섹터. S등급 8명 집중.'},
+    {nm:'2차전지',s:'중립',col:'#888',bg:'#f3f4f6',stocks:['LG에너지솔루션','POSCO홀딩스','LG화학'],ret:'+8.8%',exp:'관망 구간. 반도체 후 4~6주 내 유입 예상.'},
+    {nm:'바이오',s:'관심',col:'#f59e0b',bg:'#fffbeb',stocks:['셀트리온','삼성바이오로직스','유한양행'],ret:'+6.1%',exp:'S등급 2명 선행 매수. 준비 단계.'},
+    {nm:'플랫폼',s:'강한 유출',col:'#dc2626',bg:'#fef2f2',stocks:['카카오','NAVER','크래프톤'],ret:'-1.4%',exp:'고수 7/9명 매도·미보유. 비중 최소화.'},
+  ];
+  function getHTML(){
+    const d=SD[sel];
+    return`
+    <div style="display:flex;padding:10px 16px 0;gap:5px;flex-wrap:wrap">
+      ${SD.map((s,i)=>`<div onclick="selSD(${i})" style="padding:6px 10px;border-radius:8px;font-size:11px;cursor:pointer;font-weight:${i===sel?'700':'400'};border:${i===sel?`1.5px solid ${s.col}`:'0.5px solid #e5e7eb'};background:${i===sel?s.bg:'#fff'};color:${i===sel?s.col:'#888'}">${s.nm}</div>`).join('')}
+    </div>
+    <div class="p-card" style="border-color:${d.col}">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div><div style="font-size:16px;font-weight:700;color:#111">${d.nm}</div><div style="font-size:11px;color:#888">과거 평균 수익: ${d.ret}</div></div>
+        <span style="font-size:11px;font-weight:700;padding:3px 8px;border-radius:8px;background:${d.bg};color:${d.col}">${d.s}</span>
+      </div>
+      <div style="font-size:12px;color:#555;line-height:1.6;padding:8px 10px;background:#f3f4f6;border-radius:8px;margin-bottom:10px">${d.exp}</div>
+      <div style="font-size:11px;color:#888;margin-bottom:6px">추천 종목</div>
+      ${d.stocks.map(s=>`<div class="p-row" style="border-color:#f0f0f0"><span style="font-size:13px;color:#111">${s}</span><span style="font-size:11px;color:#1a73e8;cursor:pointer">신호 보기 →</span></div>`).join('')}
+    </div>
+    <div style="height:16px"></div>`;
+  }
+  window.selSD=function(i){sel=i;ph(getHTML());}
+  ph(getHTML());
+}
+
+function renderSectorBacktest(){
+  ph(`
+  ${sectionHdr('백테스트 결과 (2년)')}
+  <div class="stat2">${statCard('신호 성공률','71%','2년 기준','grn')}${statCard('평균 수익','+8.4%','신호 후 4주','grn')}${statCard('초과 수익','+5.1%','vs KOSPI','grn')}${statCard('총 신호','124건','2년 누적','gry')}</div>
+  ${sectionHdr('신호 기준 조정')}
+  <div class="p-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span style="font-size:12px;color:#666">유입 기준</span><span style="font-size:14px;font-weight:700;color:#111" id="btThV">+10%p</span></div>
+    <input type="range" min="5" max="20" value="10" step="1" style="width:100%" id="btSlider" oninput="updateBTSec(this.value)">
+    <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:10px;color:#888"><span>5%p (민감)</span><span>10%p (기본)</span><span>20%p (엄격)</span></div>
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:10px">
+      <div style="padding:8px;background:#f3f4f6;border-radius:8px;text-align:center"><div style="font-size:10px;color:#888">예상 신호/월</div><div style="font-size:16px;font-weight:700;color:#111" id="btSigCnt">8건</div></div>
+      <div style="padding:8px;background:#f3f4f6;border-radius:8px;text-align:center"><div style="font-size:10px;color:#888">예상 성공률</div><div style="font-size:16px;font-weight:700;color:#16a34a" id="btSucc">71%</div></div>
+    </div>
+  </div>
+  ${sectionHdr('섹터별 성과')}
+  <div style="padding:0 16px;position:relative;height:160px"><canvas id="btSecChart" role="img" aria-label="섹터별 성과">섹터 백테스트.</canvas></div>
+  <div style="height:16px"></div>`);
+  const btMap={5:['15건','58%'],7:['12건','63%'],10:['8건','71%'],13:['5건','76%'],15:['3건','82%'],20:['1건','88%']};
+  window.updateBTSec=function(v){
+    const n=parseInt(v);
+    document.getElementById('btThV').textContent='+'+n+'%p';
+    const k=Object.keys(btMap).map(Number).reduce((a,b)=>Math.abs(b-n)<Math.abs(a-n)?b:a);
+    const [sig,rate]=btMap[k]||btMap[10];
+    document.getElementById('btSigCnt').textContent=sig;
+    document.getElementById('btSucc').textContent=rate;
+  };
+  mkChart('btSecChart',{type:'bar',data:{labels:['반도체','2차전지','소재','바이오','자동차','플랫폼'],datasets:[{data:[11.2,8.8,7.4,6.1,5.8,2.1],backgroundColor:['#185FA5','#1D9E75','#534AB7','#1D9E75','#BA7517','#E24B4A'],borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:10},color:'#888'},grid:{display:false}},y:{ticks:{font:{size:9},color:'#888',callback:v=>v+'%'},grid:{color:'rgba(0,0,0,.05)'},min:0,max:14}}}});
+}
+
+function renderSectorSetting(){
+  ph(`
+  ${sectionHdr('신호 유형별 알림')}
+  <div class="p-row"><div><div style="font-size:13px;color:#111">강한 유입 신호</div><div style="font-size:11px;color:#888">비중 변화 +10%p 이상</div></div><div id="ss0" class="toggle toggle-on" onclick="tog('ss0')"><div id="ss0_k" class="toggle-knob" style="left:18px"></div></div></div>
+  <div class="p-row"><div><div style="font-size:13px;color:#111">유출 경고 신호</div><div style="font-size:11px;color:#888">비중 변화 -8%p 이상</div></div><div id="ss1" class="toggle toggle-on" onclick="tog('ss1')"><div id="ss1_k" class="toggle-knob" style="left:18px"></div></div></div>
+  <div class="p-row"><div><div style="font-size:13px;color:#111">선행 관심 알림</div><div style="font-size:11px;color:#888">S등급 2명+ 선행 매수</div></div><div id="ss2" class="toggle toggle-off" onclick="tog('ss2')"><div id="ss2_k" class="toggle-knob" style="left:2px"></div></div></div>
+  <div class="p-row"><div><div style="font-size:13px;color:#111">순환 주기 예측 알림</div><div style="font-size:11px;color:#888">다음 로테이션 1주 전</div></div><div id="ss3" class="toggle toggle-on" onclick="tog('ss3')"><div id="ss3_k" class="toggle-knob" style="left:18px"></div></div></div>
+  ${sectionHdr('알림 받을 섹터')}
+  <div style="padding:0 16px 8px;display:flex;flex-wrap:wrap;gap:6px">
+    ${['반도체','2차전지','바이오','플랫폼','자동차','소재','에너지'].map((s,i)=>`<div onclick="this.style.background=this.classList.toggle('sel-on')?'#e8f0fe':'#fff';this.style.borderColor=this.classList.contains('sel-on')?'#1a73e8':'#e5e7eb';this.style.color=this.classList.contains('sel-on')?'#1a73e8':'#888'" style="font-size:11px;font-weight:600;padding:4px 10px;border-radius:14px;cursor:pointer;border:${i<3?'1.5px solid #1a73e8':'0.5px solid #e5e7eb'};background:${i<3?'#e8f0fe':'#fff'};color:${i<3?'#1a73e8':'#888'}">${s}</div>`).join('')}
+  </div>
+  ${sectionHdr('민감도')}
+  <div class="p-card">
+    <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span style="font-size:12px;color:#666">유입 감지 기준</span><span style="font-size:13px;font-weight:700;color:#111" id="secSensV">+10%p</span></div>
+    <input type="range" min="5" max="20" value="10" step="1" style="width:100%" oninput="document.getElementById('secSensV').textContent='+'+this.value+'%p'">
+  </div>
+  <div style="height:16px"></div>`);
+}
+
+/* ═══════════════════════════════════════════════
+   13. 원터치 주문 흐름
+═══════════════════════════════════════════════ */
+let orderQty=10, agreed=[false,false,false];
+const ORDER_PRICE=73800, STOP_P=68000, TARGET_P=87800;
+
+function renderOrderSteps(cur){
+  const steps=['주문 준비','수량 설정','리스크','최종 확인','완료'];
+  return`<div style="display:flex;align-items:center;padding:10px 16px 0;gap:0">
+    ${steps.map((s,i)=>`${i>0?`<div class="step-line ${i<=cur?'step-line-done':''}" style="max-width:24px"></div>`:''}
+    <div onclick="${i<cur?`goOrder(${i})`:''}" class="step-dot ${i===cur?'step-active':i<cur?'step-done':''}" title="${s}">${i<cur?'✓':i+1}</div>`).join('')}
+  </div>`;
+}
+
+function renderOrder0(){
+  agreed=[false,false,false];
+  ph(`${renderOrderSteps(0)}
+  <div style="margin:10px 16px 0;background:#f3f4f6;border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:10px">
+    <div class="av av-s" style="width:34px;height:34px;font-size:12px">이</div>
+    <div><div style="font-size:13px;font-weight:600;color:#111">이서연 고수의 신호</div><div style="font-size:11px;color:#888">S등급 · 92.1 · 역발상</div></div>
+    <span style="margin-left:auto;font-size:10px;padding:3px 8px;background:#f0fdf4;color:#16a34a;border-radius:8px;font-weight:600">추종 6개월</span>
+  </div>
+  ${sectionHdr('종목 정보')}
+  ${rowItem('종목명','삼성전자 005930','')}${rowItem('현재가 (시가)','73,800원','')}${rowItem('고수 어제 체결가','73,500원','')}
+  ${sectionHdr('기대 수익 구조')}
+  ${rowItem('손절 기준가','68,000원 (-8.0%)','red')}${rowItem('1차 목표가','82,000원 (+11.1%)','grn')}${rowItem('최종 목표가','87,800원 (+19.0%)','grn')}${rowItem('손익비','2.4 : 1','grn')}
+  <div style="margin:12px 16px;padding:11px;background:#dc2626;color:#fff;border-radius:10px;text-align:center;font-size:14px;font-weight:600;cursor:pointer" onclick="goOrder(1)">수량 설정하기 →</div>
+  <div style="padding:4px 16px 16px;text-align:center;font-size:12px;color:#888;cursor:pointer">취소</div>`);
+}
+
+function renderOrder1(){
+  ph(`${renderOrderSteps(1)}
+  <div class="p-card">
+    <div style="font-size:11px;color:#888;margin-bottom:6px">매수 수량 (주)</div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="qty-btn" onclick="chgQty(-1)">−</div>
+      <input id="qtyIn" type="number" value="${orderQty}" min="1" style="flex:1;height:36px;text-align:center;font-size:20px;font-weight:700;border:none;background:transparent;color:#111;outline:none" oninput="orderQty=parseInt(this.value)||1;updateQtyDisp()">
+      <div class="qty-btn" onclick="chgQty(1)">+</div>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-top:8px"><span style="font-size:11px;color:#888">주문 총액</span><span style="font-size:15px;font-weight:700;color:#111" id="totalAmt">${(orderQty*ORDER_PRICE).toLocaleString()}원</span></div>
+  </div>
+  ${sectionHdr('빠른 선택')}
+  <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;padding:0 16px 12px">
+    <div onclick="setQtyPct(10)" style="padding:9px;border-radius:8px;border:0.5px solid #e5e7eb;text-align:center;cursor:pointer;font-size:12px">포트 10%<br><span style="font-size:10px;color:#888">약 500만원</span></div>
+    <div onclick="setQtyPct(15)" style="padding:9px;border-radius:8px;border:1.5px solid #16a34a;background:#f0fdf4;text-align:center;cursor:pointer;font-size:12px;font-weight:700;color:#16a34a">추천 15% ✓<br><span style="font-size:10px">약 750만원</span></div>
+    <div onclick="setQtyPct(20)" style="padding:9px;border-radius:8px;border:0.5px solid #e5e7eb;text-align:center;cursor:pointer;font-size:12px">최대 20%<br><span style="font-size:10px;color:#888">약 1000만원</span></div>
+    <div onclick="setQtyPct(5)" style="padding:9px;border-radius:8px;border:0.5px solid #e5e7eb;text-align:center;cursor:pointer;font-size:12px">소액 5%<br><span style="font-size:10px;color:#888">약 250만원</span></div>
+  </div>
+  ${rowItem('주문 가능','50,230,000원','')}${rowItem('포트폴리오 비중',((orderQty*ORDER_PRICE/50000000)*100).toFixed(1)+'%','')}
+  <div style="margin:10px 16px;padding:11px;background:#dc2626;color:#fff;border-radius:10px;text-align:center;font-size:14px;font-weight:600;cursor:pointer" onclick="goOrder(2)">리스크 확인하기 →</div>
+  <div style="padding:4px 16px 16px;text-align:center;font-size:12px;color:#888;cursor:pointer" onclick="goOrder(0)">이전으로</div>`);
+  window.chgQty=function(d){const el=document.getElementById('qtyIn');if(!el)return;orderQty=Math.max(1,(parseInt(el.value)||1)+d);el.value=orderQty;updateQtyDisp();};
+  window.setQtyPct=function(p){orderQty=Math.max(1,Math.floor(50000000*p/100/ORDER_PRICE));const el=document.getElementById('qtyIn');if(el)el.value=orderQty;updateQtyDisp();};
+  window.updateQtyDisp=function(){const el=document.getElementById('totalAmt');if(el)el.textContent=(orderQty*ORDER_PRICE).toLocaleString()+'원';};
+}
+
+function renderOrder2(){
+  const loss=(ORDER_PRICE-STOP_P)*orderQty;
+  const gain=(TARGET_P-ORDER_PRICE)*orderQty;
+  ph(`${renderOrderSteps(2)}
+  <div class="p-card">
+    <div style="font-size:11px;color:#888;margin-bottom:8px">이번 주문 리스크 지표</div>
+    <div class="stat2" style="padding:0">${statCard('최대 손실','-'+loss.toLocaleString()+'원','손절 실행 시','red')}${statCard('기대 수익','+'+gain.toLocaleString()+'원','목표가 달성 시','grn')}${statCard('포트 비중',((orderQty*ORDER_PRICE/50000000)*100).toFixed(1)+'%','','gry')}${statCard('손익비','2.4 : 1','','grn')}</div>
+  </div>
+  ${sectionHdr('고수 추종 성과 기록')}
+  ${rowItem('이서연 추종 성공률','74%','grn')}${rowItem('평균 추종 수익','+7.3%','grn')}${rowItem('삼성전자 과거 신호','3건 중 3건 수익','grn')}${rowItem('이서연 MDD','-6.5% (낮음)','grn')}
+  <div style="margin:8px 16px;padding:10px 12px;background:#fffbeb;border-radius:8px;border:1px solid #fcd34d"><div style="font-size:11px;color:#854F0B;line-height:1.5">과거 추종 성과가 미래 수익을 보장하지 않습니다. 원금 손실 가능성이 있습니다.</div></div>
+  <div style="margin:0 16px;padding:11px;background:#dc2626;color:#fff;border-radius:10px;text-align:center;font-size:14px;font-weight:600;cursor:pointer" onclick="goOrder(3)">최종 확인하기 →</div>
+  <div style="padding:4px 16px 16px;text-align:center;font-size:12px;color:#888;cursor:pointer" onclick="goOrder(1)">이전으로</div>`);
+}
+
+function renderOrder3(){
+  function getHTML(){
+    const allOk=agreed.every(Boolean);
+    return`${renderOrderSteps(3)}
+    <div style="margin:10px 16px 0;border:1.5px solid #dc2626;border-radius:12px;padding:14px">
+      <div style="font-size:22px;font-weight:700;color:#111;text-align:center;margin-bottom:4px">삼성전자</div>
+      <div style="font-size:12px;color:#888;text-align:center;margin-bottom:14px">005930 · 시장가 매수 · 이서연(S)</div>
+      <div class="stat2" style="padding:0;margin-bottom:12px">${statCard('매수 수량',orderQty+'주','','gry')}${statCard('예상 체결가','73,800원','','gry')}${statCard('주문 총액',(orderQty*ORDER_PRICE).toLocaleString()+'원','','gry')}${statCard('손절 기준','68,000원','','red')}</div>
+      ${[
+        '위 내용을 확인하였으며 투자 판단과 책임은 본인에게 있음을 동의합니다.',
+        '원금 손실 가능성 및 투자 위험을 인지하고 자발적으로 주문합니다.',
+        '이 주문은 참고 신호이며 투자 일임이 아님을 확인합니다.',
+      ].map((txt,i)=>`<div class="agree-row" onclick="toggleAgree(${i})" style="cursor:pointer">
+        <div class="agree-chk ${agreed[i]?'agree-chk-on':''}" id="chk${i}">${agreed[i]?'✓':''}</div>
+        <div style="font-size:11px;color:#555;line-height:1.4">${txt}</div>
+      </div>`).join('')}
+    </div>
+    <div onclick="${allOk?'goOrder(4)':''}" style="margin:10px 16px;padding:13px;background:${allOk?'#dc2626':'#e5e7eb'};color:${allOk?'#fff':'#aaa'};border-radius:10px;text-align:center;font-size:14px;font-weight:600;cursor:${allOk?'pointer':'not-allowed'}">${allOk?'매수 주문 확정 →':'3개 항목 모두 동의 후 주문 가능'}</div>
+    <div style="padding:4px 16px 16px;text-align:center;font-size:12px;color:#888;cursor:pointer" onclick="goOrder(2)">이전으로</div>`;
+  }
+  window.toggleAgree=function(i){agreed[i]=!agreed[i];ph(getHTML());};
+  ph(getHTML());
+}
+
+function renderOrder4(){
+  ph(`${renderOrderSteps(4)}
+  <div style="padding:28px 16px 0;text-align:center">
+    <div style="width:60px;height:60px;border-radius:50%;background:#f0fdf4;border:2px solid #16a34a;display:flex;align-items:center;justify-content:center;font-size:24px;color:#16a34a;margin:0 auto 16px">✓</div>
+    <div style="font-size:20px;font-weight:700;color:#111;margin-bottom:6px">주문 접수 완료</div>
+    <div style="font-size:13px;color:#666;line-height:1.7;margin-bottom:20px">장 시작(09:00)과 함께<br>시장가 매수 주문이 실행됩니다.</div>
+  </div>
+  <div class="p-card">
+    ${rowItem('종목','삼성전자 (005930)','')}${rowItem('수량',orderQty+'주','')}${rowItem('주문 총액',(orderQty*ORDER_PRICE).toLocaleString()+'원','')}${rowItem('손절 기준가','68,000원 (-8.0%)','red')}${rowItem('목표가','87,800원 (+19.0%)','grn')}${rowItem('접수 시각','2024.01.16 09:28','')}
+  </div>
+  <div style="padding:0 16px;display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px;margin-bottom:16px">
+    <div style="padding:10px;border-radius:8px;border:0.5px solid #e5e7eb;font-size:11px;font-weight:600;color:#555;cursor:pointer;text-align:center">손절 알림 설정</div>
+    <div style="padding:10px;border-radius:8px;border:0.5px solid #e5e7eb;font-size:11px;font-weight:600;color:#555;cursor:pointer;text-align:center">주문 내역 보기</div>
+    <div onclick="goOrder(0)" style="padding:10px;border-radius:8px;border:0.5px solid #e5e7eb;font-size:11px;font-weight:600;color:#555;cursor:pointer;text-align:center">다른 신호 확인</div>
+    <div style="padding:10px;border-radius:8px;border:0.5px solid #e5e7eb;font-size:11px;font-weight:600;color:#555;cursor:pointer;text-align:center">성과 트래킹</div>
+  </div>`);
+}
+
+window.goOrder=function(n){
+  curTab=n;
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',i===n));
+  document.getElementById('phoneTitle').textContent=SERVICES[13].tabs[n];
+  SERVICES[13].renders[n]();
+};
+
+// ── INIT ──
+loadIntro(document.getElementById('introBtn'));
+</script>
+</body>
+</html>
